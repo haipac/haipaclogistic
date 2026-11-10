@@ -5,7 +5,7 @@ Read this file and the parent Smart Cut Services deployment guide before deploym
 
 ## Current deployment target
 
-- Repository: private GitHub repository `smartcutservices/haipac-logistics` (not yet created/connected).
+- Repository: private GitHub repository `smartcutservices/haipac-logistics`, default branch `main`. The initial application commit is pushed; no Vercel project is connected yet.
 - Hosting: Vercel with Next.js server functions. Do not use GitHub Pages or Firebase Hosting; HAIPAC requires authenticated server routes.
 - Firebase: dedicated project `haipac-7e19d`, under the HAIPAC owner account. Smart Cut’s `smartcutservices-9ce54` project remains separate.
 - Public domain intended by the current application: `www.haipaclogistics.com`. Current DNS/production is still served by Squarespace; inspect before any DNS cutover.
