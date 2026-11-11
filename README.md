@@ -17,7 +17,7 @@ Application HAIPAC Logistics en français : portail public, suivi, espace client
 2. Copy `.env.example` to `.env.local`. Keep all values out of Git. The Firebase Web configuration belongs in `NEXT_PUBLIC_FIREBASE_*`; Admin, HMAC, e-mail and encryption values are server-only.
 3. Run `npm install` and `npm run dev`.
 4. For isolated development, run `npm run firebase:emulators` in another terminal. Keep `FIREBASE_AUTH_EMULATOR_HOST`, `FIRESTORE_EMULATOR_HOST`, `FIREBASE_STORAGE_EMULATOR_HOST` and `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` pointed at localhost. Never point a local app at production to test writes.
-5. `npm run lint`, `npm run typecheck` and `npm run build` are the pre-merge checks.
+5. `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` are the pre-merge checks. The tariff tests use synthetic amounts only; they do not define production prices.
 
 No live tariff is included in source code. An administrator must enter the approved complete table as a draft, check every zone and boundary, then explicitly activate a new version. The quote endpoint fails closed if any active configuration is missing. Weight rounds upward (2.1 kg becomes 3 kg), and the tariff tier is selected after rounding.
 
