@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/lib/logistics/rates.test.ts",
     "firebase:emulators": "firebase emulators:start --only auth,firestore,storage",
     "firebase:seed-admin": "tsx scripts/seed-admin.ts"
   },
