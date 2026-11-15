@@ -51,9 +51,13 @@ export async function POST(request: Request) {
     const idempotencyRef = db.collection("integrationIdempotency").doc(`shipment_${sha256(idempotencyKey)}`);
     const prior = await idempotencyRef.get();
     if (prior.exists) {
-      if (prior.get("smartCutOrderId") !== input.smartCutOrderId || prior.get("quoteId") !== input.quoteId) throw new ApiError(409, "IDEMPOTENCY_KEY_REUSED");
+      if (prior.get("smartCutOrderId") !== input.smartCutOrderId || prior.get("quoteId") !== input.quoteId || prior.get("checkoutRef") !== input.checkoutRef) throw new ApiError(409, "IDEMPOTENCY_KEY_REUSED");
+      const shipments = prior.get("shipments") as Array<{ packageRef: string; trackingNumber: string; status: string }> | undefined;
       const trackingNumbers = prior.get("trackingNumbers") as string[] | undefined;
-      return jsonOk({ smartCutOrderId: input.smartCutOrderId, shipments: trackingNumbers ?? [] });
+      return jsonOk({
+        smartCutOrderId: input.smartCutOrderId,
+        shipments: shipments ?? (trackingNumbers ?? []).map((trackingNumber) => ({ packageRef: "", trackingNumber, status: "registered" })),
+      });
     }
 
     const quoteRef = db.collection("quotes").doc(input.quoteId);
@@ -65,6 +69,8 @@ export async function POST(request: Request) {
       throw new ApiError(409, "QUOTE_MISMATCH");
     }
     if (paymentVerifiedAt.getTime() < quoteCreatedAt) throw new ApiError(409, "PAYMENT_TIME_INVALID");
+    const paymentExpiresAt = quote.paymentExpiresAt?.toDate?.().getTime?.() ?? 0;
+    if (!paymentExpiresAt || paymentVerifiedAt.getTime() > paymentExpiresAt) throw new ApiError(409, "PAYMENT_RESERVATION_EXPIRED");
     const parcelQuotes = quote.parcels as Array<Record<string, unknown>>;
     if (!Array.isArray(parcelQuotes) || parcelQuotes.length < 1 || parcelQuotes.length > 50) throw new ApiError(503, "QUOTE_DATA_INVALID");
 
@@ -88,7 +94,7 @@ export async function POST(request: Request) {
     const appUrl = process.env.HAIPAC_PUBLIC_URL;
     if (!appUrl || !/^https:\/\//.test(appUrl)) throw new ApiError(503, "PUBLIC_APP_URL_NOT_CONFIGURED");
     const claimExpiresAt = Timestamp.fromMillis(Date.now() + 14 * 24 * 60 * 60 * 1000);
-    const summaries = rows.map((row) => ({ trackingNumber: row.trackingNumber, status: "registered" }));
+    const summaries = rows.map((row) => ({ packageRef: String(row.parcel.packageRef), trackingNumber: row.trackingNumber, status: "registered" }));
 
     await db.runTransaction(async (transaction) => {
       const [existingIdempotency, latestQuote, ...trackingSnapshots] = await Promise.all([
@@ -154,8 +160,10 @@ export async function POST(request: Request) {
       transaction.create(idempotencyRef, {
         smartCutOrderId: input.smartCutOrderId,
         quoteId: input.quoteId,
+        checkoutRef: input.checkoutRef,
         trackingNumbers: rows.map((row) => row.trackingNumber),
         shipmentIds: rows.map((row) => row.shipmentId),
+        shipments: summaries,
         createdAt: FieldValue.serverTimestamp(),
       });
     });
