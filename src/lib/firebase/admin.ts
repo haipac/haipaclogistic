@@ -6,9 +6,17 @@ import {
   type Credential,
 } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
-import { ExternalAccountClient } from "google-auth-library";
+import { Firestore } from "@google-cloud/firestore";
+import {
+  ExternalAccountClient,
+  GoogleAuth,
+  OAuth2Client,
+  type BaseExternalAccountClient,
+} from "google-auth-library";
 import { getVercelOidcToken } from "@vercel/oidc";
+
+let vercelWifClient: BaseExternalAccountClient | undefined;
+let firestore: Firestore | undefined;
 
 function readWifConfig() {
   const projectId = process.env.GCP_PROJECT_ID ?? process.env.FIREBASE_PROJECT_ID;
@@ -16,15 +24,17 @@ function readWifConfig() {
   const serviceAccountEmail = process.env.GCP_SERVICE_ACCOUNT_EMAIL;
   const poolId = process.env.GCP_WORKLOAD_IDENTITY_POOL_ID;
   const providerId = process.env.GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID;
-  const values = [projectId, projectNumber, serviceAccountEmail, poolId, providerId];
-  const supplied = values.filter(Boolean).length;
+  const wifValues = [projectNumber, serviceAccountEmail, poolId, providerId];
+  const supplied = wifValues.filter(Boolean).length;
 
   if (supplied === 0) return null;
-  if (supplied !== values.length) throw new Error("FIREBASE_WIF_CONFIG_INCOMPLETE");
+  if (!projectId || supplied !== wifValues.length) throw new Error("FIREBASE_WIF_CONFIG_INCOMPLETE");
   return { projectId: projectId!, projectNumber: projectNumber!, serviceAccountEmail: serviceAccountEmail!, poolId: poolId!, providerId: providerId! };
 }
 
-function createVercelWifCredential(): Credential {
+function getVercelWifClient(): BaseExternalAccountClient {
+  if (vercelWifClient) return vercelWifClient;
+
   const config = readWifConfig();
   if (!config) throw new Error("FIREBASE_WIF_CONFIG_MISSING");
 
@@ -51,7 +61,12 @@ function createVercelWifCredential(): Credential {
   });
 
   if (!client) throw new Error("FIREBASE_WIF_CLIENT_INVALID");
+  vercelWifClient = client;
+  return client;
+}
 
+function createVercelWifCredential(): Credential {
+  const client = getVercelWifClient();
   return {
     async getAccessToken() {
       const response = await client.getAccessToken();
@@ -59,6 +74,24 @@ function createVercelWifCredential(): Credential {
       return { access_token: response.token, expires_in: 3600 };
     },
   };
+}
+
+function createFirestoreAuth(projectId: string): GoogleAuth {
+  if (readWifConfig()) {
+    return new GoogleAuth({ projectId, authClient: getVercelWifClient() });
+  }
+
+  if (process.env.FIRESTORE_EMULATOR_HOST) {
+    const emulatorClient = new OAuth2Client();
+    emulatorClient.setCredentials({ access_token: "haipac-emulator-only" });
+    return new GoogleAuth({ projectId, authClient: emulatorClient });
+  }
+
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    return new GoogleAuth({ projectId });
+  }
+
+  throw new Error("FIREBASE_ADMIN_CREDENTIALS_MISSING");
 }
 
 function createCredential(): Credential {
@@ -99,5 +132,18 @@ export function getFirebaseAdminAuth() {
 }
 
 export function getFirebaseAdminDb() {
-  return getFirestore(getFirebaseAdminApp());
+  if (firestore) return firestore;
+
+  const projectId = process.env.GCP_PROJECT_ID ?? process.env.FIREBASE_PROJECT_ID;
+  if (projectId !== "haipac-7e19d") throw new Error("FIREBASE_PROJECT_ID_MISMATCH");
+
+  // Firebase Admin currently rejects custom external-account credentials for
+  // Firestore. The Google Cloud Firestore client accepts GoogleAuth directly,
+  // so WIF can use Vercel's request-scoped OIDC token without a service key.
+  const auth = createFirestoreAuth(projectId);
+  firestore = new Firestore({
+    projectId,
+    auth,
+  } as ConstructorParameters<typeof Firestore>[0] & { auth: GoogleAuth });
+  return firestore;
 }

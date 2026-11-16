@@ -10,9 +10,11 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/lib/logistics/rates.test.ts",
     "firebase:emulators": "firebase emulators:start --only auth,firestore,storage",
-    "firebase:seed-admin": "tsx scripts/seed-admin.ts"
+    "firebase:seed-admin": "tsx scripts/seed-admin.ts",
+    "test:integration": "node scripts/run-haipac-flow-integration.mjs"
   },
   "dependencies": {
+    "@google-cloud/firestore": "^9.4.1",
     "@vercel/oidc": "^4.0.8",
     "firebase": "^13.2.0",
     "firebase-admin": "^14.5.0",
@@ -29,10 +31,10 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "firebase-tools": "^15.10.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5",
     "tsx": "^4.21.0",
-    "firebase-tools": "^15.10.0"
+    "typescript": "^5"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.7"

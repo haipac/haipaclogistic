@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "@google-cloud/firestore";
 import { z } from "zod";
 import { ApiError } from "@/lib/firebase/auth";
 import { apiFailure, jsonOk } from "@/lib/api/http";

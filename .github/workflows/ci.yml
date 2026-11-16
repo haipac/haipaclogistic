@@ -23,3 +23,13 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test signed quote-to-shipment flow in Firestore Emulator
+        run: npm exec -- firebase emulators:exec --project haipac-7e19d --only firestore "npm run test:integration"
+        env:
+          FIREBASE_PROJECT_ID: haipac-7e19d
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8080
+          NODE_ENV: production

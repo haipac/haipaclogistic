@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp, type DocumentData, type Query } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, type DocumentData, type Query } from "@google-cloud/firestore";
 import { timingSafeEqual } from "node:crypto";
 import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { apiFailure, jsonOk } from "@/lib/api/http";

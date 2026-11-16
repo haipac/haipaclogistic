@@ -1,4 +1,4 @@
-import { FieldValue, type DocumentReference } from "firebase-admin/firestore";
+import { FieldValue, type DocumentReference } from "@google-cloud/firestore";
 import { z } from "zod";
 import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { requireUser, ApiError } from "@/lib/firebase/auth";

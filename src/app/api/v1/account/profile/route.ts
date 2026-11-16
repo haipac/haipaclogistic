@@ -1,4 +1,4 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue } from "@google-cloud/firestore";
 import { z } from "zod";
 import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { requireUser } from "@/lib/firebase/auth";

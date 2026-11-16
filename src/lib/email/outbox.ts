@@ -1,5 +1,5 @@
 import "server-only";
-import { FieldValue, Timestamp, type Firestore, type Transaction } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, type Firestore, type Transaction } from "@google-cloud/firestore";
 import { ApiError } from "@/lib/firebase/auth";
 import { encryptPrivatePayload } from "@/lib/security/secrets";
 

@@ -1,4 +1,4 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue } from "@google-cloud/firestore";
 import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { ApiError, requireAdmin } from "@/lib/firebase/auth";
 import { apiFailure, jsonOk, readJson } from "@/lib/api/http";

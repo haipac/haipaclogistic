@@ -1,5 +1,5 @@
 import "server-only";
-import { FieldValue, type DocumentData } from "firebase-admin/firestore";
+import { FieldValue, type DocumentData } from "@google-cloud/firestore";
 import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { ApiError } from "@/lib/firebase/auth";
 
