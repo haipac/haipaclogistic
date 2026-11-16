@@ -48,6 +48,17 @@ Only the Smart Cut payment backend may call these routes. Browser checkout data 
 - Delivery codes are hashed in Firestore, sent through the encrypted outbox and checked server-side. Status changes are audited and constrained by a transition table.
 - Claim-token e-mail content is encrypted in the outbox. Configure a 32-byte base64 `CLAIM_TOKEN_ENCRYPTION_KEY` and verify the sender domain before enabling order creation.
 
+One-time owner bootstrap: create the Firebase Auth user for `haipaclogistics@gmail.com`, complete email verification, and copy that user’s UID from the Auth console. Use a trusted environment authenticated to the HAIPAC Google account with Application Default Credentials: Google Cloud Shell can use its signed-in session, or a local workstation can run `gcloud auth application-default login` and complete the official Google sign-in as the owner. Then, from the repository root in Windows PowerShell:
+
+```powershell
+$env:FIREBASE_PROJECT_ID = 'haipac-7e19d'
+$env:INITIAL_ADMIN_UID = '<UID of the verified HAIPAC owner>'
+npm ci
+npm run firebase:seed-admin
+```
+
+The script refuses another project, UID or unverified owner. After it succeeds, sign out and back in so Firebase issues a token with the new `haipacRole=admin` claim. Never put the UID or credentials in Git or send them in chat.
+
 ## Required production configuration
 
 See `.github/DEPLOYMENT_GUIDE.md` for the full sequence. Production remains closed until all of these are verified: access to the Firebase project from `haipaclogistics@gmail.com`; Firebase Auth email-link provider and authorized domain; Firestore region, rules and indexes; Vercel Pro/team project and production domain; Google Workload Identity Federation and least-privilege service account; HMAC exchange with Smart Cut backend; owner-approved complete tariff and active commune coverage; verified e-mail sender and production cron; tracking rate-limit protection; legal text and operating procedures; Smart Cut checkout, payment callback, seller package dimensions and receipt integration. Quote, reservation and shipment routes also fail closed in production until `LEGAL_CONTENT_APPROVED` and `OPERATIONS_READY` are explicitly set to `true`.
