@@ -104,6 +104,7 @@ jobs:
           }
           const parameters = [
             "HAIPAC_FUNCTION_REGION=us-east4",
+            "HAIPAC_RUNTIME_SERVICE_ACCOUNT=haipac-functions-runtime@haipac-7e19d.iam.gserviceaccount.com",
             "HAIPAC_PUBLIC_URL=https://haipac-7e19d.web.app",
             `EMAIL_FROM=${sender}`,
             "EMAIL_PROVIDER_CONFIGURED=true",
@@ -114,7 +115,12 @@ jobs:
           fs.writeFileSync("functions/.env.haipac-7e19d", parameters, { mode: 0o600 });
           fs.writeFileSync(
             "email-functions/.env.haipac-7e19d",
-            ["HAIPAC_FUNCTION_REGION=us-east4", `EMAIL_FROM=${sender}`, ""].join("\n"),
+            [
+              "HAIPAC_FUNCTION_REGION=us-east4",
+              "HAIPAC_RUNTIME_SERVICE_ACCOUNT=haipac-functions-runtime@haipac-7e19d.iam.gserviceaccount.com",
+              `EMAIL_FROM=${sender}`,
+              "",
+            ].join("\n"),
             { mode: 0o600 },
           );
           console.log("Production Functions parameters configured; readiness remains disabled.");

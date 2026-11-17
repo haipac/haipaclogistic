@@ -93,6 +93,7 @@ jobs:
           const fs = require("node:fs");
           const parameters = [
             "HAIPAC_FUNCTION_REGION=us-east4",
+            "HAIPAC_RUNTIME_SERVICE_ACCOUNT=haipac-functions-runtime@haipac-7e19d.iam.gserviceaccount.com",
             "HAIPAC_PUBLIC_URL=https://haipac-7e19d.web.app",
             "EMAIL_FROM=",
             "EMAIL_PROVIDER_CONFIGURED=false",
