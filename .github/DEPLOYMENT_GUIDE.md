@@ -26,6 +26,14 @@ Read this file and the parent Smart Cut Services guide before publishing or chan
 10. Review `/conditions/` and `/confidentialite/`, retention, support, incident and delivery procedures. An administrator can save drafts and publish reviewed, versioned content from the dashboard. Keep `LEGAL_CONTENT_APPROVED` false until the owner approves the final texts; publishing a page alone does not open the service.
 11. Inspect existing Squarespace content, domain verification, MX/TXT records and rollback plan before the owner changes DNS. Preserve mail records. Do not make a DNS cutover implicitly.
 
+## Beta deployment
+
+Run `.github/workflows/deploy-firebase-beta.yml` manually from `main` after reviewing the commit and confirming the GitHub `production` environment has its OIDC service-account and workload-identity-provider values. This workflow deploys only static Hosting and the `api` function to project `haipac-7e19d`.
+
+It verifies metadata for the five API secrets without reading their values. It does not require or bind `RESEND_API_KEY`, does not deploy the scheduled email-outbox function, and writes `LEGAL_CONTENT_APPROVED=false` and `OPERATIONS_READY=false`. Quotes, reservations and shipments therefore remain unavailable, and transactional email is disabled. The beta is served only at `https://haipac-7e19d.web.app`; it does not move the Squarespace custom domain.
+
+Use synthetic accounts and data only. Do not describe the beta as operationally ready or enter real customer information. The standard production workflow remains separate and requires all six production secrets plus a verified HAIPAC sender address.
+
 ## Build and publish
 
 The default frontend build uses the Auth emulator configuration so a local build cannot silently send production sign-in links:
