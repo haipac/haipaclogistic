@@ -45,6 +45,45 @@ jobs:
           project_id: haipac-7e19d
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - name: Set up Google Cloud SDK for secret metadata checks
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: haipac-7e19d
+          version: '>= 363.0.0'
+      - name: Verify required Firebase secret names and enabled versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          required_secrets=(
+            SMARTCUT_HMAC_SECRET
+            CLAIM_TOKEN_ENCRYPTION_KEY
+            DELIVERY_CODE_SECRET
+            TRACKING_RATE_LIMIT_SECRET
+            RESEND_API_KEY
+            CRON_SECRET
+          )
+          failed=0
+          for secret in "${required_secrets[@]}"; do
+            if ! gcloud secrets describe "$secret" --project=haipac-7e19d --format='value(name)' >/dev/null; then
+              echo "Cannot verify required Secret Manager metadata for: $secret" >&2
+              failed=1
+              continue
+            fi
+            if ! versions="$(gcloud secrets versions list "$secret" --project=haipac-7e19d --filter='state=ENABLED' --format='value(name)')"; then
+              echo "Cannot verify enabled Secret Manager versions for: $secret" >&2
+              failed=1
+              continue
+            fi
+            if [[ -z "$versions" ]]; then
+              echo "Required secret has no enabled version: $secret" >&2
+              failed=1
+            fi
+          done
+          if [[ "$failed" -ne 0 ]]; then
+            echo "Firebase deployment stopped before Hosting provisioning." >&2
+            exit 1
+          fi
+          echo "All six required Secret Manager resources have an enabled version."
       - name: Provision the default Firebase Hosting site if needed
         run: |
           sites_json="$(npm exec -- firebase hosting:sites:list --project haipac-7e19d --json)"

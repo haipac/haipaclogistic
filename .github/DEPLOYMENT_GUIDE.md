@@ -37,7 +37,7 @@ npm run build
 npm --prefix functions run build
 ```
 
-The production release path is GitHub Actions after the PR has merged to protected `main`, validation is green, WIF is configured and required Firebase secrets exist. Run `Deploy HAIPAC production to Firebase` from the Actions tab. It builds the static frontend in production mode and deploys Hosting plus only the two HAIPAC functions. It deliberately does not deploy Firestore or Storage rules.
+The production release path is GitHub Actions after the PR has merged to protected `main`, validation is green, WIF is configured and required Firebase secrets exist. Before creating the Hosting site, the workflow checks that all six required Secret Manager resources have an enabled version using metadata only; it never reads or prints their values. The deploy identity needs `Secret Manager Viewer` for this preflight, not `Secret Accessor`. Run `Deploy HAIPAC production to Firebase` from the Actions tab. It builds the static frontend in production mode and deploys Hosting plus only the two HAIPAC functions. It deliberately does not deploy Firestore or Storage rules.
 
 For a supervised local release instead, review this guide and set the explicit runtime mode:
 
