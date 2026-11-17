@@ -1,48 +1,74 @@
 # HAIPAC publication and deployment guide
 
-Read this file and the parent Smart Cut Services deployment guide before deployment or changes to any Smart Cut repository:
+Read this file and the parent Smart Cut Services guide before publishing or changing an ecosystem integration:
 `../smartcutservices-main-live/.github/DEPLOYMENT_GUIDE.md` (from the repository collection).
 
-## Current deployment target
+## Deployment target
 
-- Repository: private GitHub repository `smartcutservices/haipac-logistics`, default branch `main`. The initial application commit is pushed; no Vercel project is connected yet.
-- Hosting: Vercel with Next.js server functions. Do not use GitHub Pages or Firebase Hosting; HAIPAC requires authenticated server routes.
-- Firebase: dedicated project `haipac-7e19d`, under the HAIPAC owner account. Smart Cut’s `smartcutservices-9ce54` project remains separate.
-- Public domain intended by the current application: `www.haipaclogistics.com`. Current DNS/production is still served by Squarespace; inspect before any DNS cutover.
+- Repository: private GitHub repository `smartcutservices/haipac-logistics`, default branch `main`.
+- Frontend: static HTML, CSS and JavaScript in `site/`; `npm run build` writes the deployable site to `dist/`.
+- Hosting: Firebase Hosting in project `haipac-7e19d`. Its default beta URL is `https://haipac-7e19d.web.app`. GitHub stores the source and workflows; GitHub Pages is not the production host.
+- API: Cloud Functions `api` and `processHaipacEmailOutbox`, in `us-east4`. Hosting rewrites `/api/**` to the `api` function.
+- The public custom domain is `www.haipaclogistics.com`; it currently serves Squarespace. Keep the Firebase `web.app` domain as the active beta URL until Firebase verifies the custom domain and the owner completes the DNS cutover.
+- Never use Smart Cut’s Firebase project `smartcutservices-9ce54` for HAIPAC. The project file `.firebaserc` pins this repository to `haipac-7e19d`.
 
-## Before the first production deploy
+## Before any production deploy
 
-1. Inspect Git status and the exact branch/commit. Preserve every existing change; stage only explicitly reviewed files.
-2. Confirm the private repository, owner, branch protections, GitHub/Vercel integration and CI checks. HAIPAC is a commercial service: use a Vercel Pro/team account and verify it can access the private `smartcutservices/haipac-logistics` repository. Vercel documents Hobby as personal/non-commercial. Never expose a Vercel token in the repository.
-3. Sign in to Firebase as `haipaclogistics@gmail.com`; confirm project ID `haipac-7e19d`, billing, Firestore region, Auth settings and allowed domains before any write.
-   - Create and verify the owner’s Firebase Auth user, then use the guarded `npm run firebase:seed-admin` script with the owner UID and Application Default Credentials in a trusted environment. The script permits only the verified owner in `haipac-7e19d`; sign in again after it sets the initial admin claim. See the repository README for the PowerShell commands. Do not create a service-account key for this bootstrap.
-4. Configure a dedicated least-privilege Google service account and Workload Identity Federation for Vercel. Verify the trust condition restricts the correct Vercel organization/project/environment. Do not create or store a long-lived service-account key.
-5. Add environment variables individually to Vercel Preview and Production. Keep public Firebase Web configuration separate from server-only variables. Use distinct HMAC, `CRON_SECRET`, delivery-code, encryption and tracking-rate-limit secrets per environment. The production cron invokes `GET /api/v1/internal/process-email-outbox` once per minute; Vercel supplies the `CRON_SECRET` Bearer header. Keep it out of Preview unless preview email delivery is explicitly wired to a safe test provider.
-6. Verify the Firebase email-link provider and authorized domain. Verify the Resend sender domain (SPF/DKIM/DMARC) and run delivery checks with non-customer test addresses.
-7. Enter the approved communes, dispatch origin and complete tariff as drafts. Recheck examples at each boundary, including upward rounding and the tier selected after rounding. Activate only after owner approval.
-8. Review final `/conditions` and `/confidentialite`, retention policy, delivery/incident procedures, support contact and escalation ownership. Set `LEGAL_CONTENT_APPROVED=true` and `OPERATIONS_READY=true` only after these reviews and operational sign-off; production quote, reservation and shipment routes return unavailable until both are set. Search engines remain blocked before those approvals.
-9. Deploy a Preview and verify responsive UI, Firebase email-link auth, signed quote, quote outage behavior, claim e-mail, public tracking privacy, account access control, admin roles, delivery code, e-mail retries and no double reservation on repeated payment callbacks using staging data.
-10. Link the production domain only after inspecting existing Squarespace content, DNS owner, mailbox records, redirects and a rollback plan. Never repoint DNS implicitly.
+1. Read `AGENTS.md`, this guide, `git status --short --branch`, and the exact staged diff. Preserve existing changes and stage only reviewed paths.
+2. Confirm the active Firebase CLI or Google Cloud identity is the HAIPAC owner and the selected project is exactly `haipac-7e19d`. Never deploy HAIPAC through the Smart Cut account or project.
+3. For the GitHub release workflow, configure the `production` environment with GitHub secrets `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`. The Google Workload Identity provider must restrict trust to `smartcutservices/haipac-logistics` on `refs/heads/main`; grant only the roles needed for Hosting and Functions deployment. The workflow runs manually from `main` and uses OIDC, not a JSON key.
+4. Confirm project billing, Firebase Hosting site, Firestore database/region, Auth email-link provider and authorized domains, Functions region, runtime service identity, Storage and deny-by-default rules/indexes.
+5. Use Cloud Functions’ runtime identity with least privilege. Do not create or store a service-account JSON key. Firebase client configuration is public browser configuration; privileged operations and secrets stay server-side.
+6. Configure Functions parameters `HAIPAC_FUNCTION_REGION`, `HAIPAC_PUBLIC_URL`, `EMAIL_FROM`, `LEGAL_CONTENT_APPROVED`, and `OPERATIONS_READY`. Keep the two readiness flags `false` until the owner signs off.
+7. Configure these Firebase Secret Manager names before deploying Functions: `SMARTCUT_HMAC_SECRET`, `CLAIM_TOKEN_ENCRYPTION_KEY`, `DELIVERY_CODE_SECRET`, `TRACKING_RATE_LIMIT_SECRET`, `RESEND_API_KEY`, `CRON_SECRET`. Do not put their values in Git, workflow output or the browser bundle. The HMAC value must match the separately configured Smart Cut server secret.
+8. Verify the email-link flow and add the active Hosting URL (`haipac-7e19d.web.app`) and final custom domain to Firebase Auth authorized domains. Verify Resend sender ownership and SPF/DKIM/DMARC before enabling emails.
+9. Enter only owner-approved communes, dispatch origin and complete versioned tariffs. Confirm upward kilogram rounding and select the tariff tier after rounding. Do not activate a draft until approved; no real prices are hardcoded in this repository.
+10. Review final `/conditions/` and `/confidentialite/`, retention, support, incident and delivery procedures. These pages currently identify themselves as drafts; do not mark legal readiness true until approved.
+11. Inspect existing Squarespace content, domain verification, MX/TXT records and rollback plan before the owner changes DNS. Preserve mail records. Do not make a DNS cutover implicitly.
 
-## Publication verification
+## Build and publish
 
-A successful push is not proof of production. After merging to the protected production branch:
+The default frontend build uses the Auth emulator configuration so a local build cannot silently send production sign-in links:
 
-- Confirm the Vercel deployment is Ready and its source commit matches the reviewed commit.
-- Inspect runtime logs for configuration, auth and outbox errors without copying PII or secrets.
-- Verify the deployed commit and HTTPS behavior on the public HAIPAC domain.
-- Check `/`, `/robots.txt`, `/sitemap.xml`, `/api/v1/tracking/{known-staging-number}`, sign-in and account. Confirm preview deployments are not indexed.
-- Verify a signed quote through Smart Cut staging and one paid-order webhook replay. Confirm exactly one shipment per unit, no browser-originated payment proof, and no duplicate shipments.
-- Confirm the Vercel cron is registered in the production deployment and processes the encrypted email outbox using the standard `CRON_SECRET` authorization header.
-- Verify the outbox sends and retries, expired claim links fail, wrong-email claims fail, and delivery code is single use.
-- Record deployment ID, commit SHA, domain, Firebase project and verification time. Keep rollback instructions and the prior working deployment available.
+```powershell
+npm ci
+npm ci --prefix functions
+npm run build
+npm --prefix functions run build
+```
 
-## Firebase changes
+The production release path is GitHub Actions after the PR has merged to protected `main`, validation is green, WIF is configured and required Firebase secrets exist. Run `Deploy HAIPAC production to Firebase` from the Actions tab. It builds the static frontend in production mode and deploys Hosting plus only the two HAIPAC functions. It deliberately does not deploy Firestore or Storage rules.
 
-Use the target project explicitly and deploy only reviewed resources. Before any production rules/index deployment, inspect the selected Firebase project in CLI and console. Deploy only the changed `firestore.rules`, `firestore.indexes.json` and/or `storage.rules`. Verify deployed rules and index state in the Firebase console; do not deploy Functions from this repository. HAIPAC business logic runs on Vercel.
+For a supervised local release instead, review this guide and set the explicit runtime mode:
 
-Do not declare Firebase initialization complete until Auth provider/domains, database region, WIF identity, rules and indexes are verified in project `haipac-7e19d` while signed in to the owner account.
+```powershell
+$env:HAIPAC_MODE = 'production'
+npm run build
+npm exec -- firebase deploy --project haipac-7e19d --only hosting
+Remove-Item Env:HAIPAC_MODE
+```
 
-## Existing Smart Cut components
+Before deploying Functions, confirm all parameters and secrets in the HAIPAC project, then deploy only the reviewed functions:
 
-Integration changes must be separately reviewed in `smartcutservices-main-live`, `smartdashboardvendeur` and `smartcut-backend`. The Smart Cut primary domain remains GitHub Pages, not Firebase Hosting. If any Pages site changes its shared browser library, update `shared-ref.txt` and the Pages workflow ref together. Preserve local worktrees and unrelated modifications.
+```powershell
+npm exec -- firebase deploy --project haipac-7e19d --only functions:api,functions:processHaipacEmailOutbox
+```
+
+Deploy Firestore rules, indexes or Storage rules only when their reviewed files changed. Never deploy them as an incidental part of a frontend-only release.
+
+## Verification and completion criteria
+
+A successful Git push is not proof of publication. For a GitHub Actions release, verify its run and deployed commit. For a CLI release, record the Firebase release/version and Functions revision. Then:
+
+- Load the deployed default or custom Hosting domain over HTTPS and verify each static route and asset.
+- Confirm Hosting `/api/v1/...` reaches the `api` function in `us-east4`, without caching API responses.
+- Confirm Firebase Auth email-link sign-in, claim links, account authorization and admin/operations role checks.
+- Verify public tracking reveals no contact details, and rate limits work.
+- Verify signed quotes, idempotent payment replay, email outbox encryption/retries, delivery-code expiry/single use, and production fail-closed behavior using emulator or approved beta records only.
+- Confirm the `processHaipacEmailOutbox` scheduler exists and runs once per minute in `America/Port-au-Prince`.
+- Record the Firebase project, deployed commit, Hosting version, Functions revision, domain and verification time without copying secrets, email tokens, delivery codes or PII into notes.
+- Check `https://www.haipaclogistics.com` only after the owner completes the DNS cutover. Keep the previous Squarespace deployment and DNS values available for rollback.
+
+## Smart Cut integration boundary
+
+HAIPAC’s quote and shipment API is separate from the Smart Cut payment backend. The Smart Cut server must load authoritative product dimensions, destination and verified payment state, sign requests with the matching HMAC secret, and retry with stable idempotency keys. Review and deploy any Smart Cut-side change in the appropriate Smart Cut repository; do not infer that integration is live because HAIPAC Functions deployed. HAIPAC does not use Smart Cut Health as its frontend or backend.

@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/functions/node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -13,12 +14,16 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
-
 # production
-/build
+/dist/
+/build/
+/functions/lib/
+/functions/.secret.local
+
+# legacy local build residue
+/.next/
+/next-env.d.ts
+*.tsbuildinfo
 
 # misc
 .DS_Store
@@ -34,9 +39,5 @@ yarn-error.log*
 .env*
 !.env.example
 
-# vercel
-.vercel
-
-# typescript
+# transient build metadata
 *.tsbuildinfo
-next-env.d.ts
