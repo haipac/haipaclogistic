@@ -87,6 +87,21 @@ jobs:
             exit 1
           fi
           echo "All six required Secret Manager resources have an enabled version."
+      - name: Verify Cloud Functions artifact cleanup configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          repository="$(gcloud artifacts repositories describe gcf-artifacts \
+            --project=haipac-7e19d --location=us-east4 --format=json)"
+          if ! printf '%s' "$repository" | jq -e '
+            .labels["firebase-functions-cleanup-opted-out"] == "true"
+            or ((.cleanupPolicies // {}) | length > 0)
+          ' >/dev/null; then
+            echo "No Cloud Functions artifact cleanup policy or explicit opt-out exists in us-east4." >&2
+            echo "Have the HAIPAC project owner configure it before deployment; GitHub is intentionally not granted repository-policy write permissions." >&2
+            exit 1
+          fi
+          echo "Artifact cleanup configuration is present."
       - name: Configure production Functions parameters
         shell: bash
         env:
@@ -125,13 +140,6 @@ jobs:
           );
           console.log("Production Functions parameters configured; readiness remains disabled.");
           NODE
-      - name: Configure Cloud Functions artifact cleanup policy
-        run: >
-          npm exec -- firebase functions:artifacts:setpolicy
-          --project haipac-7e19d
-          --location us-east4
-          --days 1
-          --force
       - name: Provision the default Firebase Hosting site if needed
         run: |
           sites_json="$(npm exec -- firebase hosting:sites:list --project haipac-7e19d --json)"
