@@ -125,6 +125,13 @@ jobs:
           );
           console.log("Production Functions parameters configured; readiness remains disabled.");
           NODE
+      - name: Configure Cloud Functions artifact cleanup policy
+        run: >
+          npm exec -- firebase functions:artifacts:setpolicy
+          --project haipac-7e19d
+          --location us-east4
+          --days 1
+          --force
       - name: Provision the default Firebase Hosting site if needed
         run: |
           sites_json="$(npm exec -- firebase hosting:sites:list --project haipac-7e19d --json)"
