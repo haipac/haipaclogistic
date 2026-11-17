@@ -8,7 +8,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: haipac-firebase-beta
+  group: haipac-firebase-production
   cancel-in-progress: false
 
 jobs:
