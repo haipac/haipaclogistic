@@ -18,7 +18,10 @@
 /dist/
 /build/
 /functions/lib/
+/email-functions/lib/
+/email-functions/node_modules/
 /functions/.secret.local
+/email-functions/.secret.local
 /.netlify/
 
 # legacy local build residue

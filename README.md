@@ -6,7 +6,7 @@ Portail logistique en français : suivi public, espace client, rattachement de c
 
 - Frontend statique HTML/CSS/JavaScript : les sources sont dans `site/`, compilées dans `dist/` par `npm run build`.
 - Hébergement Firebase Hosting : projet `haipac-7e19d`; le domaine de test initial est `https://haipac-7e19d.web.app`.
-- Backend : Cloud Functions Firebase dans `functions/`, en région `us-east4`; Hosting transmet `/api/**` à la fonction HTTP `api`.
+- Backend : l’API HTTP Firebase Functions est dans `functions/` et le scheduler e-mail est empaqueté séparément dans le codebase `email-functions/`; les deux tournent en `us-east4`. Hosting transmet `/api/**` à la fonction HTTP `api`. Le bêta peut publier l’API sans déployer le fournisseur e-mail.
 - Firebase Auth gère les liens de connexion e-mail. Les règles Firestore/Storage du navigateur restent deny-by-default; seul le code serveur utilise Firebase Admin.
 - GitHub héberge le dépôt et les workflows. Le site de production n’utilise ni Next.js, ni Vercel, ni GitHub Pages.
 - Le projet Firebase Smart Cut reste distinct. Son serveur de paiement appelle HAIPAC avec des requêtes HMAC signées.
