@@ -115,9 +115,13 @@ jobs:
           if [ "$site_exists" != "true" ]; then
             npm exec -- firebase hosting:sites:create haipac-7e19d --project haipac-7e19d --non-interactive
           fi
-      - name: Deploy beta frontend and API only
-        run: npm exec -- firebase deploy --project haipac-7e19d --only hosting,functions:api --non-interactive
-      - name: Verify beta frontend and communes API
+      - name: Deploy beta frontend to Firebase Hosting
+        run: npm exec -- firebase deploy --project haipac-7e19d --only hosting --non-interactive
+      - name: Verify beta frontend
         run: |
           curl --fail --silent --show-error --retry 8 --retry-delay 5 https://haipac-7e19d.web.app/ --output /dev/null
+      - name: Deploy beta API function
+        run: npm exec -- firebase deploy --project haipac-7e19d --only functions:api --non-interactive
+      - name: Verify beta communes API
+        run: |
           curl --fail --silent --show-error --retry 8 --retry-delay 5 https://haipac-7e19d.web.app/api/v1/communes --output /dev/null
