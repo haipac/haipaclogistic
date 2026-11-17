@@ -19,6 +19,7 @@
 /build/
 /functions/lib/
 /functions/.secret.local
+/.netlify/
 
 # legacy local build residue
 /.next/

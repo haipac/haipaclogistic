@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { handleApiRequest, processEmailOutbox } from "./api";
+
+test("API answers unknown routes without touching Firebase", async () => {
+  const response = await handleApiRequest(new Request("https://haipac-api.example.test/api/v1/missing"));
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "NOT_FOUND" });
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("API rejects unsupported methods for known routes", async () => {
+  const response = await handleApiRequest(new Request("https://haipac-api.example.test/api/v1/communes", { method: "POST" }));
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("allow"), "GET");
+});
+
+test("API preflight allows only configured HAIPAC origins", async () => {
+  const allowed = await handleApiRequest(
+    new Request("https://haipac-api.example.test/api/v1/communes", {
+      method: "OPTIONS",
+      headers: { origin: "https://haipac-7e19d.web.app" },
+    }),
+  );
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://haipac-7e19d.web.app");
+  assert.match(allowed.headers.get("access-control-allow-headers") ?? "", /authorization/i);
+
+  const denied = await handleApiRequest(
+    new Request("https://haipac-api.example.test/api/v1/communes", {
+      method: "OPTIONS",
+      headers: { origin: "https://untrusted.example" },
+    }),
+  );
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("access-control-allow-origin"), null);
+});
+
+test("email outbox scheduler requires its bearer secret", async () => {
+  const oldSecret = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = "synthetic-cron-secret-with-at-least-32-bytes";
+  try {
+    const response = await processEmailOutbox(
+      new Request("https://haipac.internal/api/v1/internal/process-email-outbox", {
+        method: "POST",
+        headers: { authorization: "Bearer wrong-secret" },
+      }),
+    );
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: "CRON_AUTH_REQUIRED" });
+  } finally {
+    if (oldSecret === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = oldSecret;
+  }
+});

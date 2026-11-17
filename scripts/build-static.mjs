@@ -13,6 +13,9 @@ if (!basePath.startsWith("/") || !basePath.endsWith("/")) {
 const mode = process.env.HAIPAC_MODE || "emulator";
 if (!new Set(["emulator", "production"]).has(mode)) throw new Error("HAIPAC_MODE must be emulator or production");
 const apiBaseUrl = process.env.HAIPAC_API_BASE_URL || "/api/";
+if (mode === "production" && apiBaseUrl !== "/api/") {
+  throw new Error("Production HAIPAC_API_BASE_URL must use Firebase Hosting's same-origin /api/ rewrite");
+}
 const authEmulatorUrl = process.env.HAIPAC_AUTH_EMULATOR_URL || "http://127.0.0.1:9099";
 
 await rm(output, { recursive: true, force: true });
