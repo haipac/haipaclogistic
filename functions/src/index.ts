@@ -12,13 +12,19 @@ const operationsReady = defineString("OPERATIONS_READY", { default: "false" });
 const publicUrl = defineString("HAIPAC_PUBLIC_URL", { default: "https://haipac-7e19d.web.app" });
 const emailFrom = defineString("EMAIL_FROM", { default: "" });
 
-const secrets = [
-  defineSecret("SMARTCUT_HMAC_SECRET"),
-  defineSecret("CLAIM_TOKEN_ENCRYPTION_KEY"),
-  defineSecret("DELIVERY_CODE_SECRET"),
-  defineSecret("TRACKING_RATE_LIMIT_SECRET"),
-  defineSecret("RESEND_API_KEY"),
-  defineSecret("CRON_SECRET"),
+const smartCutHmacSecret = defineSecret("SMARTCUT_HMAC_SECRET");
+const claimTokenEncryptionKey = defineSecret("CLAIM_TOKEN_ENCRYPTION_KEY");
+const deliveryCodeSecret = defineSecret("DELIVERY_CODE_SECRET");
+const trackingRateLimitSecret = defineSecret("TRACKING_RATE_LIMIT_SECRET");
+const resendApiKey = defineSecret("RESEND_API_KEY");
+const cronSecret = defineSecret("CRON_SECRET");
+
+const apiSecrets = [
+  smartCutHmacSecret,
+  claimTokenEncryptionKey,
+  deliveryCodeSecret,
+  trackingRateLimitSecret,
+  cronSecret,
 ];
 
 function loadNonSecretConfiguration() {
@@ -35,7 +41,7 @@ export const api = onRequest(
     timeoutSeconds: 60,
     memory: "512MiB",
     maxInstances: 10,
-    secrets,
+    secrets: apiSecrets,
   },
   async (req, res) => {
     loadNonSecretConfiguration();
@@ -86,15 +92,15 @@ export const processHaipacEmailOutbox = onSchedule(
     timeoutSeconds: 60,
     memory: "256MiB",
     maxInstances: 1,
-    secrets: [secrets[1], secrets[4], secrets[5]],
+    secrets: [claimTokenEncryptionKey, resendApiKey, cronSecret],
   },
   async () => {
     loadNonSecretConfiguration();
-    const cronSecret = secrets[5].value();
+    const authorizationSecret = cronSecret.value();
     const response = await processEmailOutbox(
       new Request("https://haipac.internal/api/v1/internal/process-email-outbox", {
         method: "POST",
-        headers: { authorization: `Bearer ${cronSecret}` },
+        headers: { authorization: `Bearer ${authorizationSecret}` },
       }),
     );
     if (!response.ok) throw new Error("HAIPAC_EMAIL_OUTBOX_PROCESSING_FAILED");
