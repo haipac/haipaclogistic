@@ -18,7 +18,7 @@ Portail logistique en français : suivi public, espace client, rattachement de c
 - Poids volumétrique : longueur × largeur × hauteur ÷ 6000.
 - Le poids facturable est le maximum entre poids réel et volumétrique, avec un minimum de 1 kg, puis arrondi au kilo supérieur avant le choix de tranche.
 - Aucun tarif réel n’est inclus dans le code. Les devis restent fermés tant que le barème complet, le point d’origine et les communes desservies n’ont pas été approuvés et activés.
-- Les textes `/conditions/` et `/confidentialite/` sont encore des documents de travail. Les indicateurs de disponibilité juridique et opérationnelle restent `false` par défaut.
+- Les textes `/conditions/` et `/confidentialite/` restent des documents de travail tant qu’un administrateur n’a pas publié une version relue dans le dashboard. La publication crée une version historisée, mais ne valide pas à elle seule l’ouverture du service. Les indicateurs juridiques et opérationnels restent `false` par défaut.
 
 ## Développement local
 
@@ -53,6 +53,7 @@ Le build local génère une configuration de développement qui utilise l’ému
 
 - Les routes opérations exigent le rôle Firebase `operations` ou `admin`.
 - Les routes admin exigent le rôle `admin`; l’attribution initiale est limitée au compte propriétaire vérifié et au projet `haipac-7e19d` par `scripts/seed-admin.mjs`.
+- Le dashboard permet de rédiger des brouillons puis de publier les pages Conditions et Confidentialité. Seules les versions publiées sont servies publiquement; les changements sont versionnés et audités.
 - Les changements sont journalisés, les transitions de statut sont contraintes et les codes de livraison sont vérifiés côté serveur.
 
 ## Production

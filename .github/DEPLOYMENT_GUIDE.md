@@ -23,7 +23,7 @@ Read this file and the parent Smart Cut Services guide before publishing or chan
 7. Configure these Firebase Secret Manager names before deploying Functions: `SMARTCUT_HMAC_SECRET`, `CLAIM_TOKEN_ENCRYPTION_KEY`, `DELIVERY_CODE_SECRET`, `TRACKING_RATE_LIMIT_SECRET`, `RESEND_API_KEY`, `CRON_SECRET`. Do not put their values in Git, workflow output or the browser bundle. The HMAC value must match the separately configured Smart Cut server secret.
 8. Verify the email-link flow and add the active Hosting URL (`haipac-7e19d.web.app`) and final custom domain to Firebase Auth authorized domains. Verify Resend sender ownership and SPF/DKIM/DMARC before enabling emails.
 9. Enter only owner-approved communes, dispatch origin and complete versioned tariffs. Confirm upward kilogram rounding and select the tariff tier after rounding. Do not activate a draft until approved; no real prices are hardcoded in this repository.
-10. Review final `/conditions/` and `/confidentialite/`, retention, support, incident and delivery procedures. These pages currently identify themselves as drafts; do not mark legal readiness true until approved.
+10. Review `/conditions/` and `/confidentialite/`, retention, support, incident and delivery procedures. An administrator can save drafts and publish reviewed, versioned content from the dashboard. Keep `LEGAL_CONTENT_APPROVED` false until the owner approves the final texts; publishing a page alone does not open the service.
 11. Inspect existing Squarespace content, domain verification, MX/TXT records and rollback plan before the owner changes DNS. Preserve mail records. Do not make a DNS cutover implicitly.
 
 ## Build and publish

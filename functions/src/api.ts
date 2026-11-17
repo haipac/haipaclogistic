@@ -3,6 +3,7 @@ import * as accountProfile from "./routes/v1/account/profile/route";
 import * as accountAddresses from "./routes/v1/account/addresses/route";
 import * as claims from "./routes/v1/claims/route";
 import * as communes from "./routes/v1/communes/route";
+import * as legalContent from "./routes/v1/legal-content/[documentId]/route";
 import * as quotes from "./routes/v1/quotes/route";
 import * as tracking from "./routes/v1/tracking/[trackingNumber]/route";
 import * as quoteReserve from "./routes/v1/integrations/quotes/reserve/route";
@@ -11,6 +12,9 @@ import * as operationsShipments from "./routes/v1/operations/shipments/route";
 import * as operationsShipment from "./routes/v1/operations/shipments/[trackingNumber]/route";
 import * as deliverShipment from "./routes/v1/operations/shipments/[trackingNumber]/deliver/route";
 import * as adminOverview from "./routes/v1/admin/overview/route";
+import * as adminLegalContent from "./routes/v1/admin/legal-content/route";
+import * as adminLegalContentDocument from "./routes/v1/admin/legal-content/[documentId]/route";
+import * as publishAdminLegalContent from "./routes/v1/admin/legal-content/[documentId]/publish/route";
 import * as adminDispatchOrigin from "./routes/v1/admin/dispatch-origin/route";
 import * as adminCommunes from "./routes/v1/admin/communes/route";
 import * as adminCommune from "./routes/v1/admin/communes/[code]/route";
@@ -35,6 +39,12 @@ const routes: Route[] = [
   { method: "POST", pattern: /^\/v1\/account\/addresses$/, handle: (request) => accountAddresses.POST(request) },
   { method: "POST", pattern: /^\/v1\/claims$/, handle: (request) => claims.POST(request) },
   { method: "GET", pattern: /^\/v1\/communes$/, handle: () => communes.GET() },
+  {
+    method: "GET",
+    pattern: /^\/v1\/legal-content\/([^/]+)$/,
+    paramNames: ["documentId"],
+    handle: (request, params) => legalContent.GET(request, { params: Promise.resolve({ documentId: params.documentId }) }),
+  },
   { method: "POST", pattern: /^\/v1\/quotes$/, handle: (request) => quotes.POST(request) },
   {
     method: "GET",
@@ -58,6 +68,19 @@ const routes: Route[] = [
     handle: (request, params) => deliverShipment.POST(request, { params: Promise.resolve({ trackingNumber: params.trackingNumber }) }),
   },
   { method: "GET", pattern: /^\/v1\/admin\/overview$/, handle: (request) => adminOverview.GET(request) },
+  { method: "GET", pattern: /^\/v1\/admin\/legal-content$/, handle: (request) => adminLegalContent.GET(request) },
+  {
+    method: "PUT",
+    pattern: /^\/v1\/admin\/legal-content\/([^/]+)$/,
+    paramNames: ["documentId"],
+    handle: (request, params) => adminLegalContentDocument.PUT(request, { params: Promise.resolve({ documentId: params.documentId }) }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/v1\/admin\/legal-content\/([^/]+)\/publish$/,
+    paramNames: ["documentId"],
+    handle: (request, params) => publishAdminLegalContent.POST(request, { params: Promise.resolve({ documentId: params.documentId }) }),
+  },
   { method: "GET", pattern: /^\/v1\/admin\/dispatch-origin$/, handle: (request) => adminDispatchOrigin.GET(request) },
   { method: "PUT", pattern: /^\/v1\/admin\/dispatch-origin$/, handle: (request) => adminDispatchOrigin.PUT(request) },
   { method: "GET", pattern: /^\/v1\/admin\/communes$/, handle: (request) => adminCommunes.GET(request) },

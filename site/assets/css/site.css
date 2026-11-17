@@ -471,6 +471,24 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .rate-form label { display: grid; gap: 8px; color: var(--ink); font-size: 12px; font-weight: 750; }
 .rate-form textarea { width: 100%; min-height: 380px; padding: 15px; border: 1px solid #d5e0e3; border-radius: 12px; background: #102b42; color: #e4f1ef; font: 12px/1.6 Consolas, monospace; tab-size: 2; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.legal-editor-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 14px; margin: 18px 0; }
+.legal-editor-controls label, .legal-editor-field { display: grid; gap: 7px; color: var(--ink); font-size: 12px; font-weight: 750; }
+.legal-editor-controls label { width: min(100%, 350px); }
+.legal-published-status { padding: 10px 0; color: var(--muted); font-size: 11px; }
+.legal-editor-field { margin-top: 14px; }
+.legal-editor-field input, .legal-editor-field textarea { width: 100%; padding: 12px 14px; border: 1px solid #d5e0e3; border-radius: 11px; background: #fbfdfd; color: var(--ink); font: inherit; font-weight: 500; }
+.legal-editor-field textarea { min-height: 300px; resize: vertical; font: 13px/1.7 ui-monospace, Consolas, monospace; }
+.legal-preview-details { margin-top: 18px; border: 1px solid #e1e9e9; border-radius: 12px; background: #fbfdfd; }
+.legal-preview-details summary { padding: 13px 15px; color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 800; }
+.legal-preview { width: calc(100% - 32px); margin: 0 16px 16px; padding: 20px; border-radius: 10px; background: #fff; }
+.legal-preview h2 { margin-top: 12px; }
+.legal-preview h3 { margin: 22px 0 7px; color: var(--ink); font-size: 16px; }
+.legal-preview ul { padding-left: 22px; color: var(--ink-soft); font-size: 13px; line-height: 1.75; }
+.legal-editor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 15px; }
+.legal-editor-actions .checkbox-label { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 11px; font-weight: 700; }
+.legal-editor-actions .checkbox-label input { width: 16px; min-height: 16px; }
+.legal-document-body h3 { margin: 25px 0 8px; color: var(--ink); font-size: 17px; }
+.legal-document-body ul { padding-left: 23px; color: var(--ink-soft); font-size: 14px; line-height: 1.85; }
 .operations-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin: 24px 0 14px; }
 .operations-toolbar label, .operation-actions label, .delivery-confirm label { display: grid; gap: 6px; min-width: 200px; color: var(--ink-soft); font-size: 11px; font-weight: 750; }
 .operations-list { display: grid; gap: 12px; }
@@ -517,6 +535,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .admin-inline { align-items: stretch; flex-direction: column; }
   .admin-inline label { width: 100%; }
   .admin-inline .button { width: 100%; }
+  .legal-editor-controls { align-items: stretch; flex-direction: column; }
+  .legal-editor-controls label { width: 100%; }
+  .legal-published-status { padding: 0; }
+  .legal-editor-actions { align-items: stretch; flex-direction: column; }
+  .legal-editor-actions .button { width: 100%; }
+  .legal-editor-actions .checkbox-label { align-items: flex-start; }
   .admin-readiness { padding: 18px 14px; }
   .admin-readiness-top { align-items: flex-start; }
   .operations-toolbar { align-items: stretch; flex-direction: column; }

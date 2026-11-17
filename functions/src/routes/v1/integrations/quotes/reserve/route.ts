@@ -16,7 +16,7 @@ const ReservationSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    requireProductionReadiness();
+    await requireProductionReadiness();
     if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) throw new ApiError(415, "JSON_REQUIRED");
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > 8 * 1024) throw new ApiError(413, "REQUEST_TOO_LARGE");

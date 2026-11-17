@@ -79,6 +79,81 @@ function formatDate(value, withTime = false) {
     : { dateStyle: "medium" }).format(date);
 }
 
+function renderLegalBody(target, source) {
+  target.replaceChildren();
+  const paragraphs = [];
+  let list = null;
+  const flushParagraph = () => {
+    if (!paragraphs.length) return;
+    const paragraph = document.createElement("p");
+    paragraph.textContent = paragraphs.join(" ");
+    target.append(paragraph);
+    paragraphs.length = 0;
+  };
+  const flushList = () => { list = null; };
+
+  for (const rawLine of String(source ?? "").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) {
+      flushParagraph();
+      flushList();
+      const headingElement = document.createElement(heading[1].length === 3 ? "h3" : "h2");
+      headingElement.textContent = heading[2];
+      target.append(headingElement);
+      continue;
+    }
+    const item = line.match(/^[-*]\s+(.+)$/);
+    if (item) {
+      flushParagraph();
+      if (!list) {
+        list = document.createElement("ul");
+        target.append(list);
+      }
+      const listItem = document.createElement("li");
+      listItem.textContent = item[1];
+      list.append(listItem);
+      continue;
+    }
+    flushList();
+    paragraphs.push(line);
+  }
+  flushParagraph();
+}
+
+async function initLegal() {
+  const documentId = document.documentElement.dataset.legalKey;
+  if (!documentId) return;
+  try {
+    const result = await request(`/v1/legal-content/${encodeURIComponent(documentId)}`);
+    const legalDocument = result.document;
+    if (!legalDocument) return;
+    const title = element("legal-document-title");
+    const status = element("legal-document-status");
+    const placeholder = element("legal-document-placeholder");
+    const body = element("legal-document-body");
+    if (!title || !status || !placeholder || !body) return;
+
+    title.textContent = legalDocument.title;
+    status.textContent = `Version ${legalDocument.version} · publiée le ${formatDate(legalDocument.publishedAt)}`;
+    placeholder.hidden = true;
+    body.hidden = false;
+    renderLegalBody(body, legalDocument.body);
+    document.title = `${legalDocument.title} | HAIPAC Logistics`;
+    const robots = document.querySelector('meta[name="robots"]');
+    if (robots) robots.content = "index,follow";
+    const description = document.querySelector('meta[name="description"]');
+    if (description) description.content = String(legalDocument.body).replace(/[#*\n-]+/g, " ").trim().slice(0, 180);
+  } catch {
+    // Keep the clearly labeled local draft if the public API is unavailable.
+  }
+}
+
 function observeSignedInUser(onUser) {
   let auth;
   try {
@@ -449,25 +524,31 @@ function initAdmin() {
   let currentUser = null;
   let overview = null;
   let busy = false;
+  let legalDocuments = {};
+  let selectedLegalDocument = "conditions";
+  let legalDraftDirty = false;
   const emptyRateDraft = { version: "", status: "draft", currency: "HTG", tierBasis: "rounded_billable_kg", volumetricDivisor: 6000, minimumBillableKg: 1, maxAutoQuoteKg: 100, zones: { local: [], regional: [], national: [] } };
   const envLabels = {
     firebaseAdminIdentity: "Identité Firebase Admin / OIDC", smartCutSignature: "Signature Smart Cut → HAIPAC",
     secureClaimEmail: "Chiffrement des liens de réclamation", deliveryCodeSecret: "Secret des codes de remise",
     trackingRateLimit: "Protection du suivi public", emailProvider: "E-mail transactionnel",
-    cronSecret: "Traitement sécurisé de la file e-mail", legalContentApproved: "Contenus juridiques validés",
+    cronSecret: "Traitement sécurisé de la file e-mail", legalContentApproved: "Validation juridique avant ouverture",
+    conditionsPublished: "Conditions publiées", privacyPublished: "Confidentialité publiée",
     operationsReady: "Procédures opérationnelles validées", publicUrlConfigured: "URL publique HTTPS configurée",
   };
   async function load() {
     if (!currentUser) return;
     setStatus(notice, "Chargement de la configuration…");
     try {
-      const [overviewData, communeData, rateData, originData] = await Promise.all([
+      const [overviewData, communeData, rateData, originData, legalData] = await Promise.all([
         request("/v1/admin/overview", { user: currentUser }),
         request("/v1/admin/communes", { user: currentUser }),
         request("/v1/admin/rate-cards", { user: currentUser }),
         request("/v1/admin/dispatch-origin", { user: currentUser }),
+        request("/v1/admin/legal-content", { user: currentUser }),
       ]);
       overview = overviewData;
+      legalDocuments = legalData.documents ?? {};
       element("admin-content").hidden = false;
       element("readiness-heading").textContent = overview.productionReady ? "Prêt pour la production" : "Configuration incomplète";
       element("readiness-pill").textContent = overview.productionReady ? "PRÊT" : "BLOQUÉ";
@@ -486,6 +567,7 @@ function initAdmin() {
         volumetricDivisor: active.volumetricDivisor, minimumBillableKg: active.minimumBillableKg,
         maxAutoQuoteKg: active.maxAutoQuoteKg, zones: active.zones,
       } : emptyRateDraft, null, 2);
+      renderAdminLegalDocument();
       setStatus(notice, "Configuration chargée.", "is-success");
     } catch (error) {
       setStatus(notice, requestErrorMessage(error, "Le panneau d’administration est temporairement indisponible."), "is-error");
@@ -502,6 +584,21 @@ function initAdmin() {
     } catch (error) {
       setStatus(notice, requestErrorMessage(error, fallback), "is-error");
     } finally { busy = false; }
+  }
+  function renderAdminLegalDocument() {
+    const legalDocument = legalDocuments[selectedLegalDocument] ?? {};
+    const content = legalDocument.draft ?? legalDocument.published;
+    element("legal-title").value = content?.title ?? "";
+    element("legal-body").value = content?.body ?? "";
+    element("legal-preview-title").textContent = element("legal-title").value;
+    const published = legalDocument.published;
+    element("legal-published-status").textContent = published
+      ? `Version ${published.version} publiée le ${formatDate(published.publishedAt, true)}.`
+      : "Aucune version n’est publiée. La page publique conserve son document de travail.";
+    element("legal-publish-confirm").checked = false;
+    element("legal-publish").disabled = true;
+    legalDraftDirty = false;
+    renderLegalBody(element("legal-preview-body"), element("legal-body").value);
   }
   element("commune-name").addEventListener("input", updateCommuneCode);
   element("department-name").addEventListener("input", updateCommuneCode);
@@ -541,6 +638,47 @@ function initAdmin() {
       method: "POST", user: currentUser,
     }), "Activation refusée : créez d’abord un brouillon complet, sans trou dans les tranches de chaque zone.", "Nouveau barème activé.");
   });
+  element("legal-document-select").addEventListener("change", (event) => {
+    const nextDocument = event.target.value;
+    if (legalDraftDirty && !window.confirm("Le brouillon modifié n’est pas enregistré. Changer de document quand même ?")) {
+      event.target.value = selectedLegalDocument;
+      return;
+    }
+    selectedLegalDocument = nextDocument;
+    renderAdminLegalDocument();
+  });
+  for (const id of ["legal-title", "legal-body"]) {
+    element(id).addEventListener("input", () => {
+      legalDraftDirty = true;
+      element("legal-publish-confirm").checked = false;
+      element("legal-publish").disabled = true;
+      element("legal-preview-title").textContent = element("legal-title").value;
+      renderLegalBody(element("legal-preview-body"), element("legal-body").value);
+    });
+  }
+  element("legal-save-draft").addEventListener("click", () => {
+    const draft = { title: element("legal-title").value.trim(), body: element("legal-body").value.trim() };
+    if (draft.title.length < 4 || draft.body.length < 80) {
+      return setStatus(notice, "Ajoutez un titre et au moins 80 caractères de contenu.", "is-error");
+    }
+    void mutate(async () => {
+      await request(`/v1/admin/legal-content/${selectedLegalDocument}`, {
+        method: "PUT", user: currentUser, body: JSON.stringify(draft),
+      });
+      legalDraftDirty = false;
+    }, "Impossible d’enregistrer le brouillon. Vérifiez votre rôle administrateur.", "Brouillon juridique enregistré.");
+  });
+  element("legal-publish-confirm").addEventListener("change", (event) => {
+    element("legal-publish").disabled = !event.target.checked || legalDraftDirty;
+  });
+  element("legal-publish").addEventListener("click", () => {
+    if (legalDraftDirty) return setStatus(notice, "Enregistrez d’abord le brouillon avant de le publier.", "is-error");
+    if (!element("legal-publish-confirm").checked) return setStatus(notice, "Confirmez la relecture avant publication.", "is-error");
+    if (!window.confirm("Publier cette nouvelle version sur la page publique ?")) return;
+    void mutate(() => request(`/v1/admin/legal-content/${selectedLegalDocument}/publish`, {
+      method: "POST", user: currentUser, body: JSON.stringify({ confirm: true }),
+    }), "Impossible de publier cette version. Vérifiez le brouillon et votre rôle.", "Nouvelle version juridique publiée.");
+  });
   element("role-user-role").addEventListener("change", () => {
     element("support-role-help").hidden = element("role-user-role").value !== "support";
     element("role-confirm").checked = false;
@@ -573,3 +711,4 @@ if (page === "claim") initClaim();
 if (page === "account") initAccount();
 if (page === "operations") initOperations();
 if (page === "admin") initAdmin();
+if (page === "legal") void initLegal();

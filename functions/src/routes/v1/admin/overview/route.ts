@@ -2,8 +2,9 @@ import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { requireAdmin } from "@/lib/firebase/auth";
 import { apiFailure, jsonOk } from "@/lib/api/http";
 import { PRODUCTION_FIREBASE_PROJECT_ID } from "@/lib/firebase/project-ids";
+import { hasPublishedLegalDocument } from "@/lib/legal-content";
 
-function configuredEnvironment() {
+function configuredEnvironment(conditionsPublished: boolean, privacyPublished: boolean) {
   const projectId = process.env.GCLOUD_PROJECT ?? process.env.GCP_PROJECT;
   const encryptionKey = Buffer.from(process.env.CLAIM_TOKEN_ENCRYPTION_KEY ?? "", "base64");
   return {
@@ -15,6 +16,8 @@ function configuredEnvironment() {
     emailProvider: Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
     cronSecret: (process.env.CRON_SECRET?.length ?? 0) >= 32,
     legalContentApproved: process.env.LEGAL_CONTENT_APPROVED === "true",
+    conditionsPublished,
+    privacyPublished,
     operationsReady: process.env.OPERATIONS_READY === "true",
     publicUrlConfigured: Boolean(process.env.HAIPAC_PUBLIC_URL?.startsWith("https://")),
   };
@@ -25,14 +28,19 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const db = getFirebaseAdminDb();
-    const [rates, dispatch, communeCount, shipments, pendingEmailCount] = await Promise.all([
+    const [rates, dispatch, communeCount, shipments, pendingEmailCount, conditions, privacy] = await Promise.all([
       db.collection("settings").doc("rates").get(),
       db.collection("settings").doc("dispatch").get(),
       db.collection("communes").where("active", "==", true).count().get(),
       db.collection("shipments").where("status", "in", ["registered", "received", "in_transit", "out_for_delivery", "exception"]).count().get(),
       db.collection("emailOutbox").where("status", "==", "pending").count().get(),
+      db.collection("legalDocuments").doc("conditions").get(),
+      db.collection("legalDocuments").doc("confidentialite").get(),
     ]);
-    const environment = configuredEnvironment();
+    const environment = configuredEnvironment(
+      hasPublishedLegalDocument(conditions.data()),
+      hasPublishedLegalDocument(privacy.data()),
+    );
     const readinessChecks = [
       Boolean(rates.get("activeVersion")),
       Boolean(dispatch.get("originCommuneCode")),
