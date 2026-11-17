@@ -15,8 +15,8 @@ const serverOnlyStub = {
 };
 
 await build({
-  entryPoints: ["src/index.ts"],
-  outfile: "lib/index.js",
+  entryPoints: ["src/index.ts", "src/api.ts"],
+  outdir: "lib",
   bundle: true,
   platform: "node",
   format: "cjs",

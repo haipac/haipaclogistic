@@ -46,4 +46,8 @@ jobs:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
       - name: Deploy the HAIPAC frontend and API
-        run: npx firebase-tools deploy --project haipac-7e19d --only hosting,functions:api,functions:processHaipacEmailOutbox --non-interactive
+        run: npm exec -- firebase deploy --project haipac-7e19d --only hosting,functions:api,functions:processHaipacEmailOutbox --non-interactive
+      - name: Verify public frontend and API
+        run: |
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 https://haipac-7e19d.web.app/ --output /dev/null
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 https://haipac-7e19d.web.app/api/v1/communes --output /dev/null
