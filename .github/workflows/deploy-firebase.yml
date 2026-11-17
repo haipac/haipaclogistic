@@ -25,10 +25,13 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             functions/package-lock.json
+            email-functions/package-lock.json
       - name: Install frontend build dependencies
         run: npm ci
       - name: Install Functions dependencies
         run: npm ci --prefix functions
+      - name: Install email Functions dependencies
+        run: npm ci --prefix email-functions
       - name: Build production frontend
         run: npm run build
         env:
@@ -103,11 +106,17 @@ jobs:
             "HAIPAC_FUNCTION_REGION=us-east4",
             "HAIPAC_PUBLIC_URL=https://haipac-7e19d.web.app",
             `EMAIL_FROM=${sender}`,
+            "EMAIL_PROVIDER_CONFIGURED=true",
             "LEGAL_CONTENT_APPROVED=false",
             "OPERATIONS_READY=false",
             "",
           ].join("\n");
           fs.writeFileSync("functions/.env.haipac-7e19d", parameters, { mode: 0o600 });
+          fs.writeFileSync(
+            "email-functions/.env.haipac-7e19d",
+            ["HAIPAC_FUNCTION_REGION=us-east4", `EMAIL_FROM=${sender}`, ""].join("\n"),
+            { mode: 0o600 },
+          );
           console.log("Production Functions parameters configured; readiness remains disabled.");
           NODE
       - name: Provision the default Firebase Hosting site if needed
@@ -126,8 +135,8 @@ jobs:
           if [ "$site_exists" != "true" ]; then
             npm exec -- firebase hosting:sites:create haipac-7e19d --project haipac-7e19d --non-interactive
           fi
-      - name: Deploy the HAIPAC frontend and API
-        run: npm exec -- firebase deploy --project haipac-7e19d --only hosting,functions:api,functions:processHaipacEmailOutbox --non-interactive
+      - name: Deploy the HAIPAC frontend, API and email codebases
+        run: npm exec -- firebase deploy --project haipac-7e19d --only hosting,functions:haipac-api,functions:haipac-email --non-interactive
       - name: Verify public frontend and API
         run: |
           curl --fail --silent --show-error --retry 8 --retry-delay 5 https://haipac-7e19d.web.app/ --output /dev/null

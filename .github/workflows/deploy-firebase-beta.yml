@@ -25,10 +25,13 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             functions/package-lock.json
+            email-functions/package-lock.json
       - name: Install frontend build dependencies
         run: npm ci
       - name: Install Functions dependencies
         run: npm ci --prefix functions
+      - name: Install email Functions dependencies
+        run: npm ci --prefix email-functions
       - name: Build beta frontend
         run: npm run build
         env:
@@ -59,7 +62,6 @@ jobs:
             DELIVERY_CODE_SECRET
             TRACKING_RATE_LIMIT_SECRET
             CRON_SECRET
-            RESEND_API_KEY
           )
           failed=0
           for secret in "${required_secrets[@]}"; do
@@ -82,7 +84,7 @@ jobs:
             echo "Beta deployment stopped before Hosting provisioning." >&2
             exit 1
           fi
-          echo "All six codebase Secret Manager resources have an enabled version."
+          echo "All five API codebase Secret Manager resources have an enabled version."
       - name: Configure beta Functions parameters
         shell: bash
         run: |
@@ -93,6 +95,7 @@ jobs:
             "HAIPAC_FUNCTION_REGION=us-east4",
             "HAIPAC_PUBLIC_URL=https://haipac-7e19d.web.app",
             "EMAIL_FROM=",
+            "EMAIL_PROVIDER_CONFIGURED=false",
             "LEGAL_CONTENT_APPROVED=false",
             "OPERATIONS_READY=false",
             "",
@@ -121,8 +124,8 @@ jobs:
       - name: Verify beta frontend
         run: |
           curl --fail --silent --show-error --retry 8 --retry-delay 5 https://haipac-7e19d.web.app/ --output /dev/null
-      - name: Deploy beta API function
-        run: npm exec -- firebase deploy --project haipac-7e19d --only functions:api --non-interactive
+      - name: Deploy beta API codebase
+        run: npm exec -- firebase deploy --project haipac-7e19d --only functions:haipac-api --non-interactive
       - name: Verify beta communes API
         run: |
           curl --fail --silent --show-error --retry 8 --retry-delay 5 https://haipac-7e19d.web.app/api/v1/communes --output /dev/null

@@ -13,7 +13,7 @@ function configuredEnvironment(conditionsPublished: boolean, privacyPublished: b
     secureClaimEmail: encryptionKey.length === 32,
     deliveryCodeSecret: (process.env.DELIVERY_CODE_SECRET?.length ?? 0) >= 32,
     trackingRateLimit: (process.env.TRACKING_RATE_LIMIT_SECRET?.length ?? 0) >= 32,
-    emailProvider: Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
+    emailProvider: process.env.EMAIL_PROVIDER_CONFIGURED === "true",
     cronSecret: (process.env.CRON_SECRET?.length ?? 0) >= 32,
     legalContentApproved: process.env.LEGAL_CONTENT_APPROVED === "true",
     conditionsPublished,

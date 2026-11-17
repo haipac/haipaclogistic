@@ -8,7 +8,7 @@ Read this file and the parent Smart Cut Services guide before publishing or chan
 - Repository: private GitHub repository `smartcutservices/haipac-logistics`, default branch `main`.
 - Frontend: static HTML, CSS and JavaScript in `site/`; `npm run build` writes the deployable site to `dist/`.
 - Hosting: Firebase Hosting in project `haipac-7e19d`. Its default beta URL is `https://haipac-7e19d.web.app`. GitHub stores the source and workflows; GitHub Pages is not the production host.
-- API: Cloud Functions `api` and `processHaipacEmailOutbox`, in `us-east4`. Hosting rewrites `/api/**` to the `api` function.
+- API: Cloud Functions function `api` in codebase `haipac-api`; scheduled `processHaipacEmailOutbox` in codebase `haipac-email`. Both run in `us-east4`. Hosting rewrites `/api/**` to `api`.
 - The public custom domain is `www.haipaclogistics.com`; it currently serves Squarespace. Keep the Firebase `web.app` domain as the active beta URL until Firebase verifies the custom domain and the owner completes the DNS cutover.
 - Never use Smart Cut’s Firebase project `smartcutservices-9ce54` for HAIPAC. The project file `.firebaserc` pins this repository to `haipac-7e19d`.
 
@@ -20,7 +20,7 @@ Read this file and the parent Smart Cut Services guide before publishing or chan
 4. Confirm project billing, Firebase Hosting site, Firestore database/region, Auth email-link provider and authorized domains, Functions region, runtime service identity, Storage and deny-by-default rules/indexes.
 5. Use Cloud Functions’ runtime identity with least privilege. Do not create or store a service-account JSON key. Firebase client configuration is public browser configuration; privileged operations and secrets stay server-side.
 6. Set the GitHub `production` environment variable `EMAIL_FROM` to a bare sender address under the Resend-verified `haipaclogistics.com` domain. The release workflow writes it into the ignored project-specific Functions parameter file and fails closed when it is missing or outside that domain. Do not use a personal Gmail sender. Keep `HAIPAC_PUBLIC_URL` on the beta Hosting URL and `LEGAL_CONTENT_APPROVED`/`OPERATIONS_READY` false until the owner signs off.
-7. Configure these Firebase Secret Manager names before deploying Functions: `SMARTCUT_HMAC_SECRET`, `CLAIM_TOKEN_ENCRYPTION_KEY`, `DELIVERY_CODE_SECRET`, `TRACKING_RATE_LIMIT_SECRET`, `RESEND_API_KEY`, `CRON_SECRET`. Do not put their values in Git, workflow output or the browser bundle. The HMAC value must match the separately configured Smart Cut server secret.
+7. Configure these Firebase Secret Manager names before deploying Functions: API codebase `SMARTCUT_HMAC_SECRET`, `CLAIM_TOKEN_ENCRYPTION_KEY`, `DELIVERY_CODE_SECRET`, `TRACKING_RATE_LIMIT_SECRET`, `CRON_SECRET`; email codebase `CLAIM_TOKEN_ENCRYPTION_KEY`, `RESEND_API_KEY`, `CRON_SECRET`. Do not put their values in Git, workflow output or the browser bundle. The HMAC value must match the separately configured Smart Cut server secret.
 8. Verify the email-link flow and add the active Hosting URL (`haipac-7e19d.web.app`) and final custom domain to Firebase Auth authorized domains. Verify Resend sender ownership and SPF/DKIM/DMARC before enabling emails.
 9. Enter only owner-approved communes, dispatch origin and complete versioned tariffs. Confirm upward kilogram rounding and select the tariff tier after rounding. Do not activate a draft until approved; no real prices are hardcoded in this repository.
 10. Review `/conditions/` and `/confidentialite/`, retention, support, incident and delivery procedures. An administrator can save drafts and publish reviewed, versioned content from the dashboard. Keep `LEGAL_CONTENT_APPROVED` false until the owner approves the final texts; publishing a page alone does not open the service.
@@ -28,9 +28,9 @@ Read this file and the parent Smart Cut Services guide before publishing or chan
 
 ## Beta deployment
 
-Run `.github/workflows/deploy-firebase-beta.yml` manually from `main` after reviewing the commit and confirming the GitHub `production` environment has its OIDC service-account and workload-identity-provider values. This workflow deploys only static Hosting and the `api` function to project `haipac-7e19d`.
+Run `.github/workflows/deploy-firebase-beta.yml` manually from `main` after reviewing the commit and confirming the GitHub `production` environment has its OIDC service-account and workload-identity-provider values. This workflow deploys only static Hosting and the `haipac-api` codebase to project `haipac-7e19d`.
 
-It verifies metadata for all six codebase Secret Manager names without reading their values. `RESEND_API_KEY` must exist because Firebase CLI resolves secret parameters across the Functions codebase during deployment, even though the beta API function does not bind that secret. The beta does not deploy the scheduled email-outbox function, and writes `LEGAL_CONTENT_APPROVED=false` and `OPERATIONS_READY=false`. Quotes, reservations and shipments therefore remain unavailable, and transactional email is disabled. The beta is served only at `https://haipac-7e19d.web.app`; it does not move the Squarespace custom domain.
+It verifies metadata for the five API codebase Secret Manager names without reading their values. The `RESEND_API_KEY` parameter exists only in the separate `haipac-email` codebase, so the beta API can be deployed without a placeholder or an email provider. The beta does not deploy the scheduled email-outbox function, sets `EMAIL_PROVIDER_CONFIGURED=false`, and writes `LEGAL_CONTENT_APPROVED=false` and `OPERATIONS_READY=false`. Quotes, reservations and shipments therefore remain unavailable, and transactional email is disabled. The beta is served only at `https://haipac-7e19d.web.app`; it does not move the Squarespace custom domain.
 
 Use synthetic accounts and data only. Do not describe the beta as operationally ready or enter real customer information. The standard production workflow remains separate and requires all six production secrets plus a verified HAIPAC sender address.
 
@@ -45,7 +45,7 @@ npm run build
 npm --prefix functions run build
 ```
 
-The production release path is GitHub Actions after the PR has merged to protected `main`, validation is green, WIF is configured and required Firebase secrets exist. Before creating the Hosting site, the workflow checks that all six required Secret Manager resources have an enabled version using metadata only; it never reads or prints their values. The deploy identity needs `Secret Manager Viewer` for this preflight, not `Secret Accessor`. Run `Deploy HAIPAC production to Firebase` from the Actions tab. It builds the static frontend in production mode and deploys Hosting plus only the two HAIPAC functions. It deliberately does not deploy Firestore or Storage rules.
+The production release path is GitHub Actions after the PR has merged to protected `main`, validation is green, WIF is configured and required Firebase secrets exist. Before creating the Hosting site, the workflow checks all six required Secret Manager resources and enabled versions using metadata only; it never reads or prints their values. The deploy identity needs `Secret Manager Viewer` for this preflight, not `Secret Accessor`. Run `Deploy HAIPAC production to Firebase` from the Actions tab. It builds the static frontend in production mode and deploys Hosting plus the `haipac-api` and `haipac-email` codebases. It deliberately does not deploy Firestore or Storage rules.
 
 For a supervised local release instead, review this guide and set the explicit runtime mode:
 
@@ -59,7 +59,7 @@ Remove-Item Env:HAIPAC_MODE
 Before deploying Functions, confirm all parameters and secrets in the HAIPAC project, then deploy only the reviewed functions:
 
 ```powershell
-npm exec -- firebase deploy --project haipac-7e19d --only functions:api,functions:processHaipacEmailOutbox
+npm exec -- firebase deploy --project haipac-7e19d --only functions:haipac-api,functions:haipac-email
 ```
 
 Deploy Firestore rules, indexes or Storage rules only when their reviewed files changed. Never deploy them as an incidental part of a frontend-only release.

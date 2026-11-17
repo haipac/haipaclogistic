@@ -21,12 +21,15 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             functions/package-lock.json
+            email-functions/package-lock.json
       - name: Install frontend build dependencies
         run: npm ci
       - name: Build static site for an isolated local environment
         run: npm run build
       - name: Install Cloud Functions dependencies
         run: npm ci --prefix functions
+      - name: Install email Functions dependencies
+        run: npm ci --prefix email-functions
       - name: Compile Cloud Functions
         run: npm --prefix functions run build
       - name: Run existing logistics and role unit tests
@@ -47,7 +50,6 @@ jobs:
           CLAIM_TOKEN_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
           DELIVERY_CODE_SECRET=synthetic-emulator-delivery-secret-with-more-than-32-bytes
           TRACKING_RATE_LIMIT_SECRET=synthetic-emulator-rate-limit-secret-with-more-than-32-bytes
-          RESEND_API_KEY=re_test_only
           CRON_SECRET=synthetic-emulator-cron-secret-with-more-than-32-bytes
           EOF
       - name: Test signed quote-to-shipment flow in Firebase Emulators
