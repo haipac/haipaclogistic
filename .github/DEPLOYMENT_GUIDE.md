@@ -30,7 +30,7 @@ Read this file and the parent Smart Cut Services guide before publishing or chan
 
 Run `.github/workflows/deploy-firebase-beta.yml` manually from `main` after reviewing the commit and confirming the GitHub `production` environment has its OIDC service-account and workload-identity-provider values. This workflow deploys only static Hosting and the `api` function to project `haipac-7e19d`.
 
-It verifies metadata for the five API secrets without reading their values. It does not require or bind `RESEND_API_KEY`, does not deploy the scheduled email-outbox function, and writes `LEGAL_CONTENT_APPROVED=false` and `OPERATIONS_READY=false`. Quotes, reservations and shipments therefore remain unavailable, and transactional email is disabled. The beta is served only at `https://haipac-7e19d.web.app`; it does not move the Squarespace custom domain.
+It verifies metadata for all six codebase Secret Manager names without reading their values. `RESEND_API_KEY` must exist because Firebase CLI resolves secret parameters across the Functions codebase during deployment, even though the beta API function does not bind that secret. The beta does not deploy the scheduled email-outbox function, and writes `LEGAL_CONTENT_APPROVED=false` and `OPERATIONS_READY=false`. Quotes, reservations and shipments therefore remain unavailable, and transactional email is disabled. The beta is served only at `https://haipac-7e19d.web.app`; it does not move the Squarespace custom domain.
 
 Use synthetic accounts and data only. Do not describe the beta as operationally ready or enter real customer information. The standard production workflow remains separate and requires all six production secrets plus a verified HAIPAC sender address.
 
