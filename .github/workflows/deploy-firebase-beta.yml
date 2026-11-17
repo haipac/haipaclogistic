@@ -59,6 +59,7 @@ jobs:
             DELIVERY_CODE_SECRET
             TRACKING_RATE_LIMIT_SECRET
             CRON_SECRET
+            RESEND_API_KEY
           )
           failed=0
           for secret in "${required_secrets[@]}"; do
@@ -81,7 +82,7 @@ jobs:
             echo "Beta deployment stopped before Hosting provisioning." >&2
             exit 1
           fi
-          echo "All five API Secret Manager resources have an enabled version."
+          echo "All six codebase Secret Manager resources have an enabled version."
       - name: Configure beta Functions parameters
         shell: bash
         run: |
