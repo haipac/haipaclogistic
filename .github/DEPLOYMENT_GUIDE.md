@@ -32,6 +32,8 @@ Run `.github/workflows/deploy-firebase-beta.yml` manually from `main` after revi
 
 It verifies metadata for the five API codebase Secret Manager names without reading their values. The `RESEND_API_KEY` parameter exists only in the separate `haipac-email` codebase, so the beta API can be deployed without a placeholder or an email provider. The beta does not deploy the scheduled email-outbox function, sets `EMAIL_PROVIDER_CONFIGURED=false`, and writes `LEGAL_CONTENT_APPROVED=false` and `OPERATIONS_READY=false`. Quotes, reservations and shipments therefore remain unavailable, and transactional email is disabled. The beta is served only at `https://haipac-7e19d.web.app`; it does not move the Squarespace custom domain.
 
+Before deploying Functions, both release workflows configure the Cloud Functions Artifact Registry cleanup policy in `us-east4` to delete deployment images older than one day. This matches Firebase's default retention and prevents the CLI from failing after a successful function deployment when no policy exists.
+
 Use synthetic accounts and data only. Do not describe the beta as operationally ready or enter real customer information. The standard production workflow remains separate and requires all six production secrets plus a verified HAIPAC sender address.
 
 ## Build and publish

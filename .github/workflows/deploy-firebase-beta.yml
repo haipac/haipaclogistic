@@ -104,6 +104,13 @@ jobs:
           fs.writeFileSync("functions/.env.haipac-7e19d", parameters, { mode: 0o600 });
           console.log("Beta Functions parameters configured; email and operational readiness remain disabled.");
           NODE
+      - name: Configure Cloud Functions artifact cleanup policy
+        run: >
+          npm exec -- firebase functions:artifacts:setpolicy
+          --project haipac-7e19d
+          --location us-east4
+          --days 1
+          --force
       - name: Provision the default Firebase Hosting site if needed
         run: |
           sites_json="$(npm exec -- firebase hosting:sites:list --project haipac-7e19d --json)"
