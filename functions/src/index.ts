@@ -4,6 +4,9 @@ import { defineSecret, defineString } from "firebase-functions/params";
 import { handleApiRequest, processEmailOutbox } from "./api";
 
 const functionRegion = defineString("HAIPAC_FUNCTION_REGION", { default: "us-east4" });
+const runtimeServiceAccount = defineString("HAIPAC_RUNTIME_SERVICE_ACCOUNT", {
+  default: "haipac-functions-runtime@haipac-7e19d.iam.gserviceaccount.com",
+});
 const legalApproved = defineString("LEGAL_CONTENT_APPROVED", { default: "false" });
 const operationsReady = defineString("OPERATIONS_READY", { default: "false" });
 const publicUrl = defineString("HAIPAC_PUBLIC_URL", { default: "https://haipac-7e19d.web.app" });
@@ -28,6 +31,7 @@ function loadNonSecretConfiguration() {
 export const api = onRequest(
   {
     region: functionRegion,
+    serviceAccount: runtimeServiceAccount,
     timeoutSeconds: 60,
     memory: "512MiB",
     maxInstances: 10,
@@ -78,6 +82,7 @@ export const processHaipacEmailOutbox = onSchedule(
     schedule: "every 1 minutes",
     timeZone: "America/Port-au-Prince",
     region: functionRegion,
+    serviceAccount: runtimeServiceAccount,
     timeoutSeconds: 60,
     memory: "256MiB",
     maxInstances: 1,
