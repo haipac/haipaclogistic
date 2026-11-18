@@ -32,7 +32,7 @@ jobs:
         run: npm ci --prefix email-functions
       - name: Compile Cloud Functions
         run: npm --prefix functions run build
-      - name: Run existing logistics and role unit tests
+      - name: Run backend unit tests
         run: npm --prefix functions test
       - uses: actions/setup-java@v5
         with:

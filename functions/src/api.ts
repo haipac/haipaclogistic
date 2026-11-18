@@ -15,6 +15,9 @@ import * as adminOverview from "./routes/v1/admin/overview/route";
 import * as adminLegalContent from "./routes/v1/admin/legal-content/route";
 import * as adminLegalContentDocument from "./routes/v1/admin/legal-content/[documentId]/route";
 import * as publishAdminLegalContent from "./routes/v1/admin/legal-content/[documentId]/publish/route";
+import * as adminPolicies from "./routes/v1/admin/policies/route";
+import * as adminPolicy from "./routes/v1/admin/policies/[policyId]/route";
+import * as publishAdminPolicy from "./routes/v1/admin/policies/[policyId]/publish/route";
 import * as adminDispatchOrigin from "./routes/v1/admin/dispatch-origin/route";
 import * as adminCommunes from "./routes/v1/admin/communes/route";
 import * as adminCommune from "./routes/v1/admin/communes/[code]/route";
@@ -80,6 +83,19 @@ const routes: Route[] = [
     pattern: /^\/v1\/admin\/legal-content\/([^/]+)\/publish$/,
     paramNames: ["documentId"],
     handle: (request, params) => publishAdminLegalContent.POST(request, { params: Promise.resolve({ documentId: params.documentId }) }),
+  },
+  { method: "GET", pattern: /^\/v1\/admin\/policies$/, handle: (request) => adminPolicies.GET(request) },
+  {
+    method: "PUT",
+    pattern: /^\/v1\/admin\/policies\/([^/]+)$/,
+    paramNames: ["policyId"],
+    handle: (request, params) => adminPolicy.PUT(request, { params: Promise.resolve({ policyId: params.policyId }) }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/v1\/admin\/policies\/([^/]+)\/publish$/,
+    paramNames: ["policyId"],
+    handle: (request, params) => publishAdminPolicy.POST(request, { params: Promise.resolve({ policyId: params.policyId }) }),
   },
   { method: "GET", pattern: /^\/v1\/admin\/dispatch-origin$/, handle: (request) => adminDispatchOrigin.GET(request) },
   { method: "PUT", pattern: /^\/v1\/admin\/dispatch-origin$/, handle: (request) => adminDispatchOrigin.PUT(request) },

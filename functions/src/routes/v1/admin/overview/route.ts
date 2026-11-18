@@ -3,8 +3,14 @@ import { requireAdmin } from "@/lib/firebase/auth";
 import { apiFailure, jsonOk } from "@/lib/api/http";
 import { PRODUCTION_FIREBASE_PROJECT_ID } from "@/lib/firebase/project-ids";
 import { hasPublishedLegalDocument } from "@/lib/legal-content";
+import { hasPublishedAdminPolicy } from "@/lib/admin-policies";
 
-function configuredEnvironment(conditionsPublished: boolean, privacyPublished: boolean) {
+function configuredEnvironment(
+  conditionsPublished: boolean,
+  privacyPublished: boolean,
+  retentionPolicyPublished: boolean,
+  operationsProceduresPublished: boolean,
+) {
   const projectId = process.env.GCLOUD_PROJECT ?? process.env.GCP_PROJECT;
   const encryptionKey = Buffer.from(process.env.CLAIM_TOKEN_ENCRYPTION_KEY ?? "", "base64");
   return {
@@ -18,6 +24,8 @@ function configuredEnvironment(conditionsPublished: boolean, privacyPublished: b
     legalContentApproved: process.env.LEGAL_CONTENT_APPROVED === "true",
     conditionsPublished,
     privacyPublished,
+    retentionPolicyPublished,
+    operationsProceduresPublished,
     operationsReady: process.env.OPERATIONS_READY === "true",
     publicUrlConfigured: Boolean(process.env.HAIPAC_PUBLIC_URL?.startsWith("https://")),
   };
@@ -28,7 +36,7 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const db = getFirebaseAdminDb();
-    const [rates, dispatch, communeCount, shipments, pendingEmailCount, conditions, privacy] = await Promise.all([
+    const [rates, dispatch, communeCount, shipments, pendingEmailCount, conditions, privacy, retentionPolicy, operationsProcedures] = await Promise.all([
       db.collection("settings").doc("rates").get(),
       db.collection("settings").doc("dispatch").get(),
       db.collection("communes").where("active", "==", true).count().get(),
@@ -36,10 +44,14 @@ export async function GET(request: Request) {
       db.collection("emailOutbox").where("status", "==", "pending").count().get(),
       db.collection("legalDocuments").doc("conditions").get(),
       db.collection("legalDocuments").doc("confidentialite").get(),
+      db.collection("operationalPolicies").doc("data-retention").get(),
+      db.collection("operationalPolicies").doc("operations").get(),
     ]);
     const environment = configuredEnvironment(
       hasPublishedLegalDocument(conditions.data()),
       hasPublishedLegalDocument(privacy.data()),
+      hasPublishedAdminPolicy(retentionPolicy.data()),
+      hasPublishedAdminPolicy(operationsProcedures.data()),
     );
     const readinessChecks = [
       Boolean(rates.get("activeVersion")),

@@ -15,6 +15,28 @@ test("API rejects unsupported methods for known routes", async () => {
   assert.equal(response.headers.get("allow"), "GET");
 });
 
+test("admin policy endpoints require an authenticated admin before reading or writing", async () => {
+  const read = await handleApiRequest(new Request("https://haipac-api.example.test/api/v1/admin/policies"));
+  assert.equal(read.status, 401);
+  assert.deepEqual(await read.json(), { error: "AUTH_REQUIRED" });
+
+  const save = await handleApiRequest(new Request("https://haipac-api.example.test/api/v1/admin/policies/operations", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title: "Test", body: "x".repeat(100) }),
+  }));
+  assert.equal(save.status, 401);
+  assert.deepEqual(await save.json(), { error: "AUTH_REQUIRED" });
+
+  const publish = await handleApiRequest(new Request("https://haipac-api.example.test/api/v1/admin/policies/operations/publish", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ confirm: true }),
+  }));
+  assert.equal(publish.status, 401);
+  assert.deepEqual(await publish.json(), { error: "AUTH_REQUIRED" });
+});
+
 test("API preflight allows only configured HAIPAC origins", async () => {
   const allowed = await handleApiRequest(
     new Request("https://haipac-api.example.test/api/v1/communes", {

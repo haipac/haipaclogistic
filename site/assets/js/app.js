@@ -527,6 +527,9 @@ function initAdmin() {
   let legalDocuments = {};
   let selectedLegalDocument = "conditions";
   let legalDraftDirty = false;
+  let adminPolicies = {};
+  let selectedAdminPolicy = "data-retention";
+  let adminPolicyDraftDirty = false;
   const emptyRateDraft = { version: "", status: "draft", currency: "HTG", tierBasis: "rounded_billable_kg", volumetricDivisor: 6000, minimumBillableKg: 1, maxAutoQuoteKg: 100, zones: { local: [], regional: [], national: [] } };
   const envLabels = {
     firebaseAdminIdentity: "Identité Firebase Admin / OIDC", smartCutSignature: "Signature Smart Cut → HAIPAC",
@@ -534,21 +537,25 @@ function initAdmin() {
     trackingRateLimit: "Protection du suivi public", emailProvider: "E-mail transactionnel",
     cronSecret: "Traitement sécurisé de la file e-mail", legalContentApproved: "Validation juridique avant ouverture",
     conditionsPublished: "Conditions publiées", privacyPublished: "Confidentialité publiée",
+    retentionPolicyPublished: "Politique de conservation versionnée",
+    operationsProceduresPublished: "Procédures opérationnelles versionnées",
     operationsReady: "Procédures opérationnelles validées", publicUrlConfigured: "URL publique HTTPS configurée",
   };
   async function load() {
     if (!currentUser) return;
     setStatus(notice, "Chargement de la configuration…");
     try {
-      const [overviewData, communeData, rateData, originData, legalData] = await Promise.all([
+      const [overviewData, communeData, rateData, originData, legalData, policyData] = await Promise.all([
         request("/v1/admin/overview", { user: currentUser }),
         request("/v1/admin/communes", { user: currentUser }),
         request("/v1/admin/rate-cards", { user: currentUser }),
         request("/v1/admin/dispatch-origin", { user: currentUser }),
         request("/v1/admin/legal-content", { user: currentUser }),
+        request("/v1/admin/policies", { user: currentUser }),
       ]);
       overview = overviewData;
       legalDocuments = legalData.documents ?? {};
+      adminPolicies = policyData.policies ?? {};
       element("admin-content").hidden = false;
       element("readiness-heading").textContent = overview.productionReady ? "Prêt pour la production" : "Configuration incomplète";
       element("readiness-pill").textContent = overview.productionReady ? "PRÊT" : "BLOQUÉ";
@@ -568,6 +575,7 @@ function initAdmin() {
         maxAutoQuoteKg: active.maxAutoQuoteKg, zones: active.zones,
       } : emptyRateDraft, null, 2);
       renderAdminLegalDocument();
+      renderAdminPolicyDocument();
       setStatus(notice, "Configuration chargée.", "is-success");
     } catch (error) {
       setStatus(notice, requestErrorMessage(error, "Le panneau d’administration est temporairement indisponible."), "is-error");
@@ -599,6 +607,21 @@ function initAdmin() {
     element("legal-publish").disabled = true;
     legalDraftDirty = false;
     renderLegalBody(element("legal-preview-body"), element("legal-body").value);
+  }
+  function renderAdminPolicyDocument() {
+    const policy = adminPolicies[selectedAdminPolicy] ?? {};
+    const content = policy.draft ?? policy.published;
+    element("admin-policy-title").value = content?.title ?? "";
+    element("admin-policy-body").value = content?.body ?? "";
+    element("admin-policy-preview-title").textContent = element("admin-policy-title").value;
+    const published = policy.published;
+    element("admin-policy-published-status").textContent = published
+      ? `Version ${published.version} validée le ${formatDate(published.publishedAt, true)}.`
+      : "Aucune version validée. Rédigez puis enregistrez un brouillon.";
+    element("admin-policy-confirm").checked = false;
+    element("admin-policy-publish").disabled = true;
+    adminPolicyDraftDirty = false;
+    renderLegalBody(element("admin-policy-preview-body"), element("admin-policy-body").value);
   }
   element("commune-name").addEventListener("input", updateCommuneCode);
   element("department-name").addEventListener("input", updateCommuneCode);
@@ -678,6 +701,47 @@ function initAdmin() {
     void mutate(() => request(`/v1/admin/legal-content/${selectedLegalDocument}/publish`, {
       method: "POST", user: currentUser, body: JSON.stringify({ confirm: true }),
     }), "Impossible de publier cette version. Vérifiez le brouillon et votre rôle.", "Nouvelle version juridique publiée.");
+  });
+  element("admin-policy-select").addEventListener("change", (event) => {
+    const nextPolicy = event.target.value;
+    if (adminPolicyDraftDirty && !window.confirm("Le brouillon modifié n’est pas enregistré. Changer de document quand même ?")) {
+      event.target.value = selectedAdminPolicy;
+      return;
+    }
+    selectedAdminPolicy = nextPolicy;
+    renderAdminPolicyDocument();
+  });
+  for (const id of ["admin-policy-title", "admin-policy-body"]) {
+    element(id).addEventListener("input", () => {
+      adminPolicyDraftDirty = true;
+      element("admin-policy-confirm").checked = false;
+      element("admin-policy-publish").disabled = true;
+      element("admin-policy-preview-title").textContent = element("admin-policy-title").value;
+      renderLegalBody(element("admin-policy-preview-body"), element("admin-policy-body").value);
+    });
+  }
+  element("admin-policy-save-draft").addEventListener("click", () => {
+    const draft = { title: element("admin-policy-title").value.trim(), body: element("admin-policy-body").value.trim() };
+    if (draft.title.length < 4 || draft.body.length < 80) {
+      return setStatus(notice, "Ajoutez un titre et au moins 80 caractères de contenu.", "is-error");
+    }
+    void mutate(async () => {
+      await request(`/v1/admin/policies/${selectedAdminPolicy}`, {
+        method: "PUT", user: currentUser, body: JSON.stringify(draft),
+      });
+      adminPolicyDraftDirty = false;
+    }, "Impossible d’enregistrer le brouillon. Vérifiez votre rôle administrateur.", "Brouillon interne enregistré.");
+  });
+  element("admin-policy-confirm").addEventListener("change", (event) => {
+    element("admin-policy-publish").disabled = !event.target.checked || adminPolicyDraftDirty;
+  });
+  element("admin-policy-publish").addEventListener("click", () => {
+    if (adminPolicyDraftDirty) return setStatus(notice, "Enregistrez d’abord le brouillon avant validation.", "is-error");
+    if (!element("admin-policy-confirm").checked) return setStatus(notice, "Confirmez la relecture avant validation.", "is-error");
+    if (!window.confirm("Valider cette version interne ? Cela ne déclenche aucune suppression automatique de données.")) return;
+    void mutate(() => request(`/v1/admin/policies/${selectedAdminPolicy}/publish`, {
+      method: "POST", user: currentUser, body: JSON.stringify({ confirm: true }),
+    }), "Impossible de valider cette version. Vérifiez le brouillon et votre rôle.", "Nouvelle version interne validée.");
   });
   element("role-user-role").addEventListener("change", () => {
     element("support-role-help").hidden = element("role-user-role").value !== "support";

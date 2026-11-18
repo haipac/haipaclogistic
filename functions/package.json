@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.json && node build.mjs",
-    "test": "tsx --test src/api.test.ts src/lib/logistics/rates.test.ts src/lib/firebase/user-roles.test.ts src/lib/legal-content.test.ts",
+    "test": "tsx --test src/api.test.ts src/lib/logistics/rates.test.ts src/lib/firebase/user-roles.test.ts src/lib/legal-content.test.ts src/lib/admin-policies.test.ts",
     "test:integration": "node ../scripts/run-haipac-flow-integration.mjs"
   },
   "dependencies": {
