@@ -54,6 +54,7 @@ Le build local génère une configuration de développement qui utilise l’ému
 - Les routes opérations exigent le rôle Firebase `operations` ou `admin`.
 - Les routes admin exigent le rôle `admin`; l’attribution initiale est limitée au compte propriétaire vérifié et au projet `haipac-7e19d` par `scripts/seed-admin.mjs`.
 - Le dashboard permet de rédiger des brouillons puis de publier les pages Conditions et Confidentialité. Seules les versions publiées sont servies publiquement; les changements sont versionnés et audités.
+- Le dashboard contient aussi des documents internes versionnés pour la conservation des données et les procédures opérationnelles. Ils ne déclenchent aucune purge automatique et ne suffisent pas à ouvrir le service.
 - Les changements sont journalisés, les transitions de statut sont contraintes et les codes de livraison sont vérifiés côté serveur.
 
 ## Production
