@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { apiFailure, jsonOk } from "@/lib/api/http";
 import { ApiError } from "@/lib/firebase/auth";
+import { requireProductionReadiness } from "@/lib/api/production-readiness";
 import { decryptPrivatePayload } from "@/lib/security/secrets";
 
 export const maxDuration = 60;
@@ -125,6 +126,14 @@ export async function processOutbox(request: Request) {
     const expected = process.env.CRON_SECRET ?? "";
     const supplied = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
     if (expected.length < 32 || !equalSecret(supplied, expected)) throw new ApiError(401, "CRON_AUTH_REQUIRED");
+    if (
+      process.env.EMAIL_PROVIDER_CONFIGURED !== "true" ||
+      process.env.LEGAL_CONTENT_APPROVED !== "true" ||
+      process.env.OPERATIONS_READY !== "true"
+    ) {
+      throw new ApiError(503, "EMAIL_DELIVERY_DISABLED");
+    }
+    await requireProductionReadiness();
     const db = getFirebaseAdminDb();
     const now = Timestamp.now();
     const [pending, stale] = await Promise.all([

@@ -2,6 +2,21 @@ import { ApiError } from "@/lib/firebase/auth";
 import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { PRODUCTION_FIREBASE_PROJECT_ID } from "@/lib/firebase/project-ids";
 import { hasPublishedLegalDocument } from "@/lib/legal-content";
+import { hasPublishedAdminPolicy } from "@/lib/admin-policies";
+
+type ProductionReadinessDocuments = {
+  conditions: Record<string, unknown> | undefined;
+  privacy: Record<string, unknown> | undefined;
+  retentionPolicy: Record<string, unknown> | undefined;
+  operationsProcedures: Record<string, unknown> | undefined;
+};
+
+export function hasPublishedProductionReadinessDocuments(documents: ProductionReadinessDocuments) {
+  return hasPublishedLegalDocument(documents.conditions) &&
+    hasPublishedLegalDocument(documents.privacy) &&
+    hasPublishedAdminPolicy(documents.retentionPolicy) &&
+    hasPublishedAdminPolicy(documents.operationsProcedures);
+}
 
 export async function requireProductionReadiness() {
   const projectId = process.env.GCLOUD_PROJECT ?? process.env.GCP_PROJECT ?? process.env.FIREBASE_PROJECT_ID;
@@ -24,11 +39,18 @@ export async function requireProductionReadiness() {
 
   if (!isEmulator) {
     const db = getFirebaseAdminDb();
-    const [conditions, privacy] = await Promise.all([
+    const [conditions, privacy, retentionPolicy, operationsProcedures] = await Promise.all([
       db.collection("legalDocuments").doc("conditions").get(),
       db.collection("legalDocuments").doc("confidentialite").get(),
+      db.collection("operationalPolicies").doc("data-retention").get(),
+      db.collection("operationalPolicies").doc("operations").get(),
     ]);
-    if (!hasPublishedLegalDocument(conditions.data()) || !hasPublishedLegalDocument(privacy.data())) {
+    if (!hasPublishedProductionReadinessDocuments({
+      conditions: conditions.data(),
+      privacy: privacy.data(),
+      retentionPolicy: retentionPolicy.data(),
+      operationsProcedures: operationsProcedures.data(),
+    })) {
       throw new ApiError(503, "SERVICE_NOT_READY");
     }
   }

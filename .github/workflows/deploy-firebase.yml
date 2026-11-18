@@ -106,11 +106,23 @@ jobs:
         shell: bash
         env:
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          LEGAL_CONTENT_APPROVED: ${{ vars.LEGAL_CONTENT_APPROVED }}
+          OPERATIONS_READY: ${{ vars.OPERATIONS_READY }}
         run: |
           set -euo pipefail
           node <<'NODE'
           const fs = require("node:fs");
           const sender = (process.env.EMAIL_FROM ?? "").trim();
+          function approvalValue(name) {
+            const value = (process.env[name] ?? "").trim().toLowerCase() || "false";
+            if (value !== "true" && value !== "false") {
+              console.error(`Set ${name} to exactly true or false; the default is false.`);
+              process.exit(1);
+            }
+            return value;
+          }
+          const legalContentApproved = approvalValue("LEGAL_CONTENT_APPROVED");
+          const operationsReady = approvalValue("OPERATIONS_READY");
           const match = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+)$/.exec(sender);
           const domain = match?.[1]?.toLowerCase();
           if (!match || (domain !== "haipaclogistics.com" && !domain.endsWith(".haipaclogistics.com"))) {
@@ -123,8 +135,8 @@ jobs:
             "HAIPAC_PUBLIC_URL=https://haipac-7e19d.web.app",
             `EMAIL_FROM=${sender}`,
             "EMAIL_PROVIDER_CONFIGURED=true",
-            "LEGAL_CONTENT_APPROVED=false",
-            "OPERATIONS_READY=false",
+            `LEGAL_CONTENT_APPROVED=${legalContentApproved}`,
+            `OPERATIONS_READY=${operationsReady}`,
             "",
           ].join("\n");
           fs.writeFileSync("functions/.env.haipac-7e19d", parameters, { mode: 0o600 });
@@ -134,11 +146,14 @@ jobs:
               "HAIPAC_FUNCTION_REGION=us-east4",
               "HAIPAC_RUNTIME_SERVICE_ACCOUNT=haipac-functions-runtime@haipac-7e19d.iam.gserviceaccount.com",
               `EMAIL_FROM=${sender}`,
+              "EMAIL_PROVIDER_CONFIGURED=true",
+              `LEGAL_CONTENT_APPROVED=${legalContentApproved}`,
+              `OPERATIONS_READY=${operationsReady}`,
               "",
             ].join("\n"),
             { mode: 0o600 },
           );
-          console.log("Production Functions parameters configured; readiness remains disabled.");
+          console.log(`Production Functions parameters configured; legal approval=${legalContentApproved}, operations readiness=${operationsReady}.`);
           NODE
       - name: Provision the default Firebase Hosting site if needed
         run: |
