@@ -1,0 +1,206 @@
+# Plan intégré — HAIPAC Logistics
+
+> Ce document consolide le goal HAIPAC déjà en cours et sa mise à jour ATLANTIO. Il ne remplace ni les décisions prises ni le travail déjà présent dans le dépôt. Toute nouvelle exigence confirmée s’ajoute à ce plan; toute valeur encore inconnue reste bloquée jusqu’à validation du propriétaire.
+
+## 1. Objectif
+
+Mettre en service une plateforme logistique HAIPAC adaptée à Haïti, avec un frontend statique HTML/CSS/JavaScript, un backend Firebase indépendant de Smart Cut Health, des parcours publics et authentifiés, des outils d’administration et des intégrations contrôlées. Le site doit reprendre avec une grande fidélité le langage graphique et les interactions du template [ATLANTIO — Services](https://atlantio-template.webflow.io/service), tout en conservant les règles métier HAIPAC et en montrant uniquement des opérations réellement disponibles.
+
+Le site public ne doit pas annoncer une couverture, un tarif, une agence, une livraison, un partenaire, un avis client ou une fonctionnalité qui n’a pas été confirmée et configurée.
+
+## 2. Décisions déjà validées
+
+- HAIPAC est un projet autonome; il n’utilise ni le site ni le backend Smart Cut Health.
+- Frontend : HTML, CSS et JavaScript statiques, source dans `site/`, compilation dans `dist/`.
+- Code : dépôt GitHub privé `smartcutservices/haipac-logistics`; GitHub Actions gère les déploiements par OIDC.
+- Hébergement : Firebase Hosting et projet Firebase `haipac-7e19d`. GitHub Pages et Vercel ne servent pas l’hébergement HAIPAC.
+- Backend : Firebase Auth, Firestore, Storage et Cloud Functions dans le projet HAIPAC. L’API `haipac-api` et le worker d’e-mails `haipac-email` sont prévus en `us-east4`.
+- URL bêta : `https://haipac-7e19d.web.app`. Domaine visé : `www.haipaclogistics.com`. Le domaine nu doit rediriger vers `www`.
+- Le DNS est géré chez Squarespace. HAIPAC ne doit pas changer les enregistrements d’e-mail en place. Le propriétaire effectue les étapes DNS manuellement avec un accompagnement par captures d’écran.
+- Le projet Firebase est passé à Blaze avec le compte de facturation choisi par le propriétaire. Toute évolution de coût d’usage doit être surveillée.
+- L’arrondi du poids facturable est toujours au kilo supérieur; la tranche tarifaire se choisit après l’arrondi. Le propriétaire doit encore remettre le barème complet, y compris les poids supérieurs à 100 kg.
+- La grille, les communes actives, la commune d’origine, les textes juridiques, la conservation des données et les procédures d’exploitation doivent être administrables. Leur activation reste soumise à approbation et à versionnement; aucune valeur de démonstration ne devient une règle de production.
+- Le domaine `mail.haipaclogistics.com` a été déclaré vérifié dans Resend. L’adresse d’expéditeur autorisée doit être sous `haipaclogistics.com`; une adresse Gmail personnelle ne doit pas être utilisée comme expéditeur de production.
+- La clé Resend et les secrets d’intégration vivent dans Secret Manager ou le gestionnaire configuré, jamais dans le dépôt, les journaux ou le frontend.
+- L’intégration Smart Cut se limite aux commandes et colis explicitement définis. L’intégration future NEXARIS nécessite un contrat d’API signé par son propriétaire.
+
+## 3. Périmètre fonctionnel HAIPAC
+
+### 3.1 Parcours client
+
+1. Une personne crée ou retrouve son compte par lien sécurisé envoyé à une adresse vérifiée.
+2. Le compte reçoit un numéro de dossier distinct du numéro de colis. Exemple de format de dossier : `HPL460345`.
+3. Chaque colis a son propre numéro de suivi de format `HPL0000000000`.
+4. Le propriétaire du colis peut consulter les colis associés à son compte. Un destinataire peut rattacher un colis selon la procédure approuvée, à l’aide du numéro de dossier et de vérifications supplémentaires.
+5. Le suivi public affiche uniquement les statuts et événements autorisés; il ne révèle jamais les coordonnées du destinataire.
+6. Les adresses locales et les coordonnées de destination comprennent les champs obligatoires prévus. Les adresses de transfert à Miami par avion ou par bateau restent cachées tant que ces installations et flux ne sont pas opérationnels et approuvés.
+
+### 3.2 Poids, couverture et tarifs
+
+- Poids volumétrique en kg : `longueur × largeur × hauteur / 6000` avec unités confirmées et contrôlées.
+- Poids facturable : maximum du poids réel et du poids volumétrique, arrondi au kilo supérieur.
+- La tranche est déterminée après cet arrondi.
+- La couverture classe les trajets selon la commune, le département et la commune d’origine activée par l’administrateur.
+- L’administrateur peut rédiger et versionner une grille, modifier la couverture et l’origine. Une grille incomplète ne peut pas être activée.
+- Le document de spécification comporte une grille provisoire jusqu’à 30 kg et de 31 à 100 kg, mais le propriétaire a annoncé qu’il fournira le barème complet. La discontinuité nationale entre 30,99 kg et 31 kg et le calcul au-delà de 100 kg doivent être résolus dans le barème approuvé avant tout devis réel.
+- Aucun tarif ne doit être codé en dur ou présenté comme effectif. Les montants provisoires de la spécification ne sont pas activés.
+
+### 3.3 Administration et exploitation
+
+- L’administration doit permettre de gérer les tarifs, leur version, leur période de validité, les communes desservies, la commune d’origine, les textes publics, les durées de conservation et les procédures opérationnelles.
+- Les brouillons, la publication et l’activation exigent un rôle autorisé, une confirmation explicite, une piste d’audit et une possibilité de retour à une version précédente.
+- Les opérateurs peuvent traiter les colis uniquement lorsque les procédures, la couverture et les politiques correspondantes sont approuvées.
+- Les décisions de paiement (moyens acceptés, confirmation, remboursement, annulation, rapprochement et contestation) doivent être validées avant une mise en service transactionnelle.
+
+### 3.4 Intégrations externes
+
+- **Smart Cut Services** : vérification de paiement côté serveur, données produit/adresse/dimensions nécessaires, signature HMAC concordante, identifiant d’idempotence stable, validation de couverture et réponse tarifaire/numéro HPL. Les changements Smart Cut éventuels sont livrés depuis le dépôt Smart Cut approprié.
+- **NEXARIS** : intégration future uniquement après réception du schéma, méthode d’authentification, contrat d’erreurs, règles de confidentialité, environnement et procédure d’essai.
+- **Resend** : envoi transactionnel uniquement après adresse d’expéditeur vérifiée, contrôle SPF/DKIM/DMARC, secrets disponibles et autorisation opérationnelle.
+
+## 4. Architecture et publication
+
+| Élément | Emplacement ou service | Règle |
+|---|---|---|
+| Frontend statique | `site/` puis `dist/` | HTML/CSS/JS; fonctionne aussi sur mobile sans framework serveur |
+| Firebase HAIPAC | Projet `haipac-7e19d` | Ne jamais substituer le projet Smart Cut |
+| Firebase Hosting | `https://haipac-7e19d.web.app` | Bêta jusqu’à validation du domaine et accord de bascule |
+| API Cloud Functions | Codebase `haipac-api`, `us-east4` | Réécritures Hosting `/api/**`; validation serveur et règles fail-closed |
+| Worker d’e-mails | Codebase `haipac-email`, `us-east4` | Séparé de l’API; envoi désactivé tant que les conditions ne sont pas remplies |
+| Dépôt Git | `smartcutservices/haipac-logistics` | Branche `main` protégée; Actions par identité OIDC limitée |
+| Domaine web | Squarespace DNS → Firebase | Conserver la disponibilité et les valeurs de retour arrière; ne pas toucher aux enregistrements de courrier |
+| Domaine Resend | `mail.haipaclogistics.com` | Sous-domaine d’envoi distinct du domaine web |
+
+Les workflows de production ne doivent déployer que les codebases et ressources examinées. Ne pas déployer Firestore/Storage rules comme effet secondaire d’une mise à jour frontend. Ne jamais stocker de clé de compte de service JSON.
+
+## 5. État du travail et preuves disponibles
+
+### Présent dans le dépôt de travail
+
+- Pages statiques présentes : accueil, connexion, fin de connexion, espace client, revendication de colis, administration, opérations, conditions, confidentialité et page 404.
+- CSS et JavaScript dédiés aux menus, formulaires, sections de suivi, panneaux compte/admin/opérations, reveal au scroll et prise en compte de `prefers-reduced-motion`.
+- L’accueil présente un suivi clairement marqué comme exemple fictif et conserve le formulaire fonctionnel de suivi HPL.
+- Les photos actuellement utilisées montrent des lieux ou moyens de transport en Haïti, sont créditées dans la page et renvoient vers leurs licences Wikimedia Commons CC BY-SA 4.0. Elles sont illustratives, pas une preuve d’opérations HAIPAC.
+- Les polices Space Grotesk et Inter sont locales avec leurs fichiers de licence; les icônes d’interface Remix sont des SVG locaux accompagnés de leur licence. Elles restent vectorielles pour conserver la netteté.
+- Passage visuel local ATLANTIO : palette, typographie, conteneurs, CTA, flèches, menu mobile sombre, FAQ et animations de révélation. Le build statique local s’est terminé correctement le 19 novembre 2026. Les captures de contrôle du frontend public ont couvert 320, 375, 390, 430, 768, 1024, 1440 et 1920 px; aucun débordement ni chevauchement évident n’apparaît dans les vues contrôlées. Les derniers ajustements ont resserré le titre de confidentialité à 320 px et le hero à 1024 px. Le menu a été ouvert puis fermé avec Échap; une question FAQ a été développée; la page de connexion mobile a été rendue. Les parcours protégés d’administration, d’opérations et de compte restent à vérifier avec un compte de test autorisé. Rien de ce travail local n’a été publié.
+- À 390 px, la référence Webflow s’est affichée très rétrécie dans le navigateur de contrôle; HAIPAC conserve une composition lisible et pleine largeur au même format. Le débordement de titre aperçu sur la référence desktop/mobile n’est pas repris.
+- Aucun plan antérieur `IMPLEMENTATION_PLAN.md` n’était présent dans le dépôt quand ce document a été créé.
+
+### Publication et domaine : dernier état connu
+
+- Un déploiement bêta antérieur sur `haipac-7e19d.web.app` a répondu en HTTP 200. Il ne contient pas le passage visuel local décrit ci-dessus; ne pas le présenter comme déjà publié.
+- Verrou SEO ajouté au build de production : l’indexation reste désactivée par défaut en mode bêta comme production. L’activation exige `HAIPAC_INDEXING_ENABLED=true`, `LEGAL_CONTENT_APPROVED=true`, `OPERATIONS_READY=true` et `HAIPAC_PUBLIC_URL=https://www.haipaclogistics.com`; le build refuse les combinaisons incomplètes. Sans ces conditions, `robots.txt` bloque l’exploration, la page d’accueil garde `noindex` et aucun sitemap n’est généré. Une fois autorisée, seule la page d’accueil est mise dans le sitemap avec une URL canonique `www`; les routes de compte, connexion, revendication, admin et opérations conservent `noindex`. Les pages juridiques ne retirent leur `noindex` côté navigateur que si le paramètre d’indexation compilé est actif et que le document publié est chargé. Le workflow production transmet maintenant l’URL publique au build et aux liens d’intégration; il vérifie le contenu HAIPAC et l’API sur `www` avant et après déploiement. L’URL par défaut reste `web.app` jusqu’à la vérification DNS/SSL.
+- Preuves CI relues le 19 novembre 2026 : le commit `df02f81136ff76b5db2ebb5f6e1bd99abce10fd0` sur `main` a réussi compilation statique, compilation Functions, tests unitaires et scénario intégré signé dans Firebase Emulators (run GitHub Actions `44223579260`). Le déploiement bêta du même commit a réussi et a vérifié Hosting et l’API (run `44223775559`). Après installation depuis les lockfiles, le build Functions et les 24 tests unitaires passent aussi localement. La machine locale utilise Node 24 alors que le projet exige Node 22; la CI du commit utilise Node 22. Aucun test d’émulateur n’a été lancé localement, car Java n’est pas installé; le scénario correspondant a réussi dans la CI.
+- Vérification publique du 19 novembre 2026 : `https://haipac-7e19d.web.app/` répond HTTP 200. Les deux domaines personnalisés répondent encore avec la page Squarespace « Coming Soon ». Des requêtes DNS directes via 1.1.1.1 et 8.8.8.8 confirment que l’apex garde les quatre A Squarespace (`198.185.159.144`, `198.185.159.145`, `198.49.23.144`, `198.49.23.145`) et que `www` pointe encore sur `ext-sq.squarespace.com`. Les TXT Firebase `hosting-site=haipac-7e19d` et `_acme-challenge` sont visibles; le CNAME `send.mail` se résout. Ne pas modifier les enregistrements courrier. Le DNS web n’a pas encore été basculé.
+- Prochaine action manuelle du propriétaire, une étape à la fois : dans Squarespace, modifier uniquement le CNAME `www` de `ext-sq.squarespace.com` vers la cible Firebase `haipac-7e19d.web.app`, enregistrer, puis attendre et vérifier le statut de `www` dans Firebase. Conserver les enregistrements `@` jusqu’à ce que `www` soit vérifié; les enregistrements A de l’apex et les TXT courrier ne sont pas inclus dans cette étape.
+- Resend a affiché le domaine e-mail comme vérifié et Resend Forge comme prêt. Les DNS publics répondent pour `send.mail`, le TXT DKIM et DMARC; le CNAME `resend.mail` n’a pas répondu lors des requêtes du 19 novembre. Recontrôler l’état exact dans Resend si l’envoi est activé. L’identité d’expéditeur et l’envoi réel restent à confirmer.
+- Les captures Squarespace/Firebase ont montré des enregistrements de vérification ajoutés, mais les anciennes routes DNS Squarespace provoquaient encore des échecs ACME/404. Le domaine web n’est donc pas considéré comme basculé ni certifié.
+- Le guide de publication HAIPAC demeure la source d’autorité : `.github/DEPLOYMENT_GUIDE.md`. L’accès GitHub OIDC et les métadonnées des secrets exigés doivent être revérifiés avant le workflow de production. Aucune valeur de secret ne doit être copiée dans ce document.
+
+## 6. Nouvelle référence visuelle ATLANTIO
+
+Référence principale : [page Services](https://atlantio-template.webflow.io/service). Pages et composants observés : accueil, service, about, pricing, contact, blog, team, pages d’article/de membre, FAQ, tarifs comparatifs, formulaire, navigation et pied de page. La page de licence du template indique Space Grotesk et Inter; les icônes Remix sont autorisées selon les licences consultées. Les textes de démonstration, tarifs, témoignages, noms, coordonnées, liens sociaux et affirmations d’ATLANTIO ne sont pas réutilisés.
+
+### Caractéristiques visuelles à reproduire
+
+- Palette : fond blanc, texte presque noir, gris de lecture, trait gris très clair et accent corail `#F74B45`.
+- Typographie : Space Grotesk pour titres, Inter pour corps; H1 80 px desktop et 56 px mobile, H2 56 px desktop, H3 24 px, valeurs fluides sur les formats étroits sans couper les mots.
+- En-tête compact, alignements équilibrés, bouton accent arrondi, navigation mobile sombre en plein écran.
+- Sections aérées, conteneur centré, alternance maîtrisée du blanc, du gris clair et de grandes zones foncées.
+- Cartes et images aux proportions soignées; flèches et icônes alignées avec le texte.
+- Apparition au scroll mesurée sur la référence : les blocs texte commencent à `opacity: 0`, avec un déplacement vertical de 32 px; les panneaux image commencent à `opacity: 0`, avec une échelle de 0,9. L’animation observée dure environ 0,8 s après un délai de l’ordre de 0,2 s. Le réglage final doit être comparé visuellement à la référence.
+- Interactions de boutons observées avec transitions d’environ 0,3 s; images avec zoom progressif; menus, accordéons, onglets et formulaires sont testés lorsqu’ils existent.
+- Respect obligatoire de `prefers-reduced-motion`; priorité à une navigation clavier utilisable et aux contrastes suffisants.
+
+### Adaptation HAIPAC par écran/page
+
+| Page ou composant HAIPAC | Adaptation attendue |
+|---|---|
+| Accueil | Hero photo sombre haïtienne, titre éditorial, navigation sobre, aperçu de suivi explicitement fictif, CTA HPL. Le suivi reste accessible sans détour. |
+| Services/parcours/FAQ | Rythme éditorial ATLANTIO, photos authentiques créditées, étapes et accordéons sans faux chiffres ni promesses. |
+| Connexion et fin de connexion | Formulaires dans la même palette, saisie lisible, erreurs/états accessibles, liens sécurisés inchangés. |
+| Compte et revendication | Cartes, badges d’état et titres alignés sur le design system; aucune donnée privée dans une capture ou page publique. |
+| Admin et opérations | Composants de tableau de bord cohérents, formulaires lisibles à 320 px et tableaux utilisables sans débordement; les fonctions métier et permissions restent inchangées. |
+| Conditions et confidentialité | Colonne de lecture, hiérarchie typographique, version et statut visibles; contenu final soumis à approbation du propriétaire. |
+| 404 | Message clair, même identité et retour à l’accueil. |
+
+### Photos et icônes
+
+- Privilégier de véritables photos HAITI fournies ou légalement réutilisables; ne pas fabriquer ni présenter une image IA comme photographie réelle.
+- Conserver la provenance, l’auteur, la licence, les liens d’attribution, le texte alternatif et le recadrage documentés. Vérifier la licence avant de récupérer une image ATLANTIO.
+- Les photos HAIPAC déjà retenues sont des images locales Wikimedia Commons créditées. Des photos d’équipe, de dépôt ou de livraison HAIPAC ne doivent être publiées qu’après fourniture/validation par le propriétaire.
+- Conserver les SVG Remix pour les pictogrammes de trait; produire un WebP transparent uniquement pour une ressource graphique qui doit réellement être rasterisée, sans dégrader la netteté des contrôles d’interface.
+
+### Matrice responsive obligatoire
+
+Comparer ATLANTIO et HAIPAC aux largeurs **320, 375, 390, 430, 768, 1024, 1440 et 1920 px**. À chaque largeur, vérifier la navigation, le retour clavier, les titres, le wrapping, images, grilles, champs, boutons, accordéons, tableaux, états d’erreur et pied de page. Aucun débordement horizontal, chevauchement, texte tronqué ni commande inaccessible. La page Services ATLANTIO présente un titre qui dépasse sur certains petits écrans : ne pas reproduire ce défaut.
+
+## 7. Sécurité, données et confidentialité
+
+- Séparer les données métier des contenus publics; appliquer le moindre privilège et des règles Firestore/Storage deny-by-default.
+- Authentifier chaque action d’administration côté serveur. Journaliser qui a changé un tarif, une commune, une politique ou un statut, avec versions et horodatage.
+- Les secrets fonctionnels requis dans Secret Manager comprennent les paramètres HMAC, chiffrement des jetons, codes de livraison, limitation de suivi, tâches planifiées et clé fournisseur e-mail. Seuls les noms de ressources peuvent être documentés ici; jamais leurs valeurs.
+- Le numéro HPL n’est pas une autorisation d’accès au compte. Les liens/jetons de revendication sont à durée limitée, à usage unique lorsque prévu et protégés contre la réutilisation.
+- Les règles de conservation/suppression, accès des employés, signalement d’incident, demandes de correction/suppression et sauvegardes doivent être définis dans les textes et procédures approuvés avant la mise en service réelle.
+- N’utiliser que des comptes et données synthétiques pendant les vérifications bêta; ne pas modifier les documents Firebase de production pour de simples contrôles visuels.
+
+## 8. Éléments bloquants à recevoir ou à vérifier
+
+1. Barème complet approuvé : zones, toutes les tranches, calcul de 1 kg et kilogrammes additionnels, rupture 30/31 kg, poids supérieur à 100 kg, services supplémentaires, devise, date d’effet et traitement d’une modification en cours de devis.
+2. Liste des communes actives, codes, départements, commune d’origine, points de dépôt réellement ouverts et règles des zones périphériques/nationales.
+3. Procédures d’exploitation : réception, étiquetage, scans, pertes/avaries, tentative de livraison, confirmation et code de remise, retour, support et escalade.
+4. Conditions et politique de confidentialité finales; base légale, rôles, durée de conservation par catégorie, rétention des journaux et processus d’exercice des droits.
+5. Décisions paiement : fournisseur, statut faisant foi, annulation/remboursement, rapprochement, contestation, preuve et rapprochement comptable.
+6. Expéditeur exact vérifié chez Resend, configuration d’envoi et tests de réception approuvés.
+7. Pour Smart Cut : schéma définitif des données, noms d’en-têtes/signature côté serveur, identifiant d’idempotence, erreurs et comportement en indisponibilité.
+8. Pour NEXARIS : documentation complète et environnement de test séparé.
+9. Vérification de l’identité OIDC GitHub, des rôles IAM ciblés, des paramètres/versions Secret Manager et du compte de facturation HAIPAC avant release.
+10. Bascule DNS manuelle approuvée par le propriétaire : records Firebase les plus récents, suppression uniquement des A/CNAME web contradictoires, conservation intégrale des enregistrements d’e-mail et procédure de retour Squarespace.
+
+Tant que ces éléments ne sont pas approuvés, le site peut rester une bêta d’information et de suivi simulé/public contrôlé. Les devis, réservations, expéditions, paiements et e-mails transactionnels restent fermés.
+
+## 9. Étapes et critères d’acceptation
+
+### A. Terminer le frontend local
+
+- Corriger la palette, la typographie, les espacements, la navigation et les icônes sur toutes les routes.
+- Comparer chaque page disponible à la référence ATLANTIO sans copier de contenu fictif ni perdre les fonctions HAIPAC.
+- Relever les animations par type : déclencheur, distance, durée, délai, easing, état final; effectuer au moins une comparaison directe de chaque type d’animation.
+- **Fait pour le frontend public local** : inspecter le menu mobile (ouverture, fermeture par Échap), une FAQ développée, la page de connexion mobile et le rendu du hero/Services/conditions/confidentialité à travers les huit largeurs indiquées. Les photos visibles sont créditées et leurs liens de licence restent dans les pages.
+- **À finir** : vérifier toutes les pages accessibles aux rôles admin/opérateur et les états d’erreur avec un compte de test autorisé; inspecter les erreurs de console et refaire les mesures de débordement DOM après la dernière retouche CSS. Aucune donnée réelle ne doit être utilisée.
+- Les vérifications frontend de cette étape sont une compilation et une revue visuelle; aucun test automatisé frontend n’a été lancé. Les tests backend unitaires et l’intégration en émulateurs sont couverts séparément par la preuve CI ci-dessus.
+
+### B. Valider les règles métier avec des données synthétiques
+
+- Exercices de poids à la frontière : poids exact, poids fractionnaire, volume supérieur au réel, réel supérieur au volume, frontière entre tranches et >100 kg après réception du barème complet.
+- Vérifier chaque zone et réponse « non desservi » sans accepter de tarif manquant.
+- Tester création/consultation compte, numéro de dossier, suivi HPL, rattachement, rôle admin/opérateur, historique et masquage des coordonnées.
+- Tester signature Smart Cut, idempotence, rejeu, expiration des liens/codes et limites anti-abus dans les émulateurs ou la bêta approuvée.
+- Utiliser des scénarios factices et ne pas envoyer d’e-mails ou de paiements réels sans autorisation.
+
+### C. Préparer la mise en production
+
+- Relire `AGENTS.md`, `.github/DEPLOYMENT_GUIDE.md`, le guide Smart Cut parent et l’état Git exact avant chaque release.
+- Préparer le changement et son examen sans remplacer aucun travail existant; sélectionner explicitement les chemins destinés à la release.
+- Confirmer qu’OIDC est limité au dépôt et à `main`, que le projet ciblé est `haipac-7e19d`, que le nettoyage `gcf-artifacts` est configuré, et que les secrets sont présents par métadonnées sans en lire les valeurs.
+- Maintenir les approbations juridiques et opérationnelles à false jusqu’à validation de la version finale par le propriétaire.
+- Maintenir `HAIPAC_INDEXING_ENABLED` à false jusqu’à ce que les approbations juridique/opérationnelle soient vraies et que `www.haipaclogistics.com` soit servi par Firebase avec SSL vérifié.
+- Déployer par le workflow approuvé; ne jamais utiliser `git push --force` ou `git reset --hard` et ne pas déployer les règles si elles n’ont pas changé et n’ont pas été relues.
+- Vérifier le workflow, le commit déployé, la release Hosting, les révisions des fonctions, le projet Firebase, les routes/ressources publiques et les intégrations autorisées.
+- Ne vérifier le domaine public final qu’après validation DNS/SSL; garder Squarespace et les valeurs de retour arrière disponibles.
+
+### D. Déclarer la production terminée seulement si
+
+- Tous les parcours fonctionnels et de sécurité sont vérifiés avec des scénarios approuvés.
+- Les politiques, tarifs, couverture, commune d’origine, opérations, paiements et expéditeur sont activés et approuvés.
+- Les fonctions, l’ordonnanceur e-mail et les secrets requis sont opérationnels dans le projet exact.
+- Le domaine Firebase est vérifié, SSL actif, les enregistrements courrier intacts, le domaine nu redirige vers `www`, et chaque route publique fonctionne en HTTPS.
+- Le workflow et les versions déployées correspondent au commit annoncé; une vérification de navigateur confirme le site public.
+
+## 10. Protocole de suivi du goal
+
+- Garder ce document comme plan unique et ajouter les nouvelles décisions au chapitre approprié.
+- Maintenir un état `terminé`, `en cours`, `bloqué par le propriétaire` ou `à vérifier` pour chaque étape, sans transformer une hypothèse en fait.
+- Après tout changement frontend important, exécuter la boucle **ATLANTIO → observation → HAIPAC à la même taille → correction → nouvelle comparaison**.
+- Séparer clairement les défauts confirmés, les risques à vérifier et les améliorations facultatives.
+- Aucune modification DNS, publication, activation de service, envoi réel ou modification de données Firebase n’est implicite dans une vérification visuelle.

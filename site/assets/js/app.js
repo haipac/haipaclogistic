@@ -146,7 +146,7 @@ async function initLegal() {
     renderLegalBody(body, legalDocument.body);
     document.title = `${legalDocument.title} | HAIPAC Logistics`;
     const robots = document.querySelector('meta[name="robots"]');
-    if (robots) robots.content = "index,follow";
+    if (runtime.indexingEnabled && robots) robots.content = "index,follow";
     const description = document.querySelector('meta[name="description"]');
     if (description) description.content = String(legalDocument.body).replace(/[#*\n-]+/g, " ").trim().slice(0, 180);
   } catch {

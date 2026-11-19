@@ -12,6 +12,30 @@ if (!basePath.startsWith("/") || !basePath.endsWith("/")) {
 }
 const mode = process.env.HAIPAC_MODE || "emulator";
 if (!new Set(["emulator", "production"]).has(mode)) throw new Error("HAIPAC_MODE must be emulator or production");
+const publicUrl = (process.env.HAIPAC_PUBLIC_URL || "https://haipac-7e19d.web.app").trim().replace(/\/$/, "");
+const allowedPublicUrls = new Set([
+  "https://haipac-7e19d.web.app",
+  "https://www.haipaclogistics.com",
+]);
+if (!allowedPublicUrls.has(publicUrl)) {
+  throw new Error("HAIPAC_PUBLIC_URL must be the HAIPAC beta or verified www domain URL");
+}
+function readBoolean(name) {
+  const value = (process.env[name] || "false").trim().toLowerCase();
+  if (value !== "true" && value !== "false") throw new Error(`${name} must be true or false`);
+  return value === "true";
+}
+const indexingEnabled = readBoolean("HAIPAC_INDEXING_ENABLED");
+const legalContentApproved = readBoolean("LEGAL_CONTENT_APPROVED");
+const operationsReady = readBoolean("OPERATIONS_READY");
+if (indexingEnabled && (
+  mode !== "production"
+  || !legalContentApproved
+  || !operationsReady
+  || publicUrl !== "https://www.haipaclogistics.com"
+)) {
+  throw new Error("Search indexing requires production mode, approved legal content and operations, and the verified www domain");
+}
 const apiBaseUrl = process.env.HAIPAC_API_BASE_URL || "/api/";
 if (mode === "production" && apiBaseUrl !== "/api/") {
   throw new Error("Production HAIPAC_API_BASE_URL must use Firebase Hosting's same-origin /api/ rewrite");
@@ -34,10 +58,37 @@ const htmlFiles = await (async function walk(dir) {
   return files;
 })(output);
 for (const file of htmlFiles) {
-  const content = await readFile(file, "utf8");
-  await writeFile(file, content.replaceAll("%%HAIPAC_BASE_PATH%%", basePath));
+  let content = (await readFile(file, "utf8")).replaceAll("%%HAIPAC_BASE_PATH%%", basePath);
+  if (indexingEnabled && path.relative(output, file) === "index.html") {
+    const noIndex = '<meta name="robots" content="noindex,nofollow">';
+    if (!content.includes(noIndex)) throw new Error("Homepage is missing its expected robots meta tag");
+    content = content.replace(noIndex, '<meta name="robots" content="index,follow">');
+    content = content.replace(
+      "</head>",
+      `  <link rel="canonical" href="${publicUrl}/">\n</head>`,
+    );
+  }
+  await writeFile(file, content);
 }
-await writeFile(path.join(output, "assets", "js", "runtime-config.js"), `window.HAIPAC_CONFIG = ${JSON.stringify({ mode, apiBaseUrl, authEmulatorUrl })};\n`);
+await writeFile(
+  path.join(output, "assets", "js", "runtime-config.js"),
+  `window.HAIPAC_CONFIG = ${JSON.stringify({ mode, apiBaseUrl, authEmulatorUrl, publicUrl, indexingEnabled })};\n`,
+);
+await writeFile(
+  path.join(output, "robots.txt"),
+  indexingEnabled
+    ? `User-agent: *\nAllow: /\nSitemap: ${publicUrl}/sitemap.xml\n`
+    : "User-agent: *\nDisallow: /\n",
+);
+const sitemapPath = path.join(output, "sitemap.xml");
+if (indexingEnabled) {
+  await writeFile(
+    sitemapPath,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${publicUrl}/</loc></url></urlset>\n`,
+  );
+} else {
+  await rm(sitemapPath, { force: true });
+}
 await build({
   entryPoints: [path.join(source, "assets", "js", "app.js")],
   outfile: path.join(output, "assets", "js", "app.js"),
@@ -48,4 +99,4 @@ await build({
   target: ["es2022"],
   legalComments: "none",
 });
-console.log(`Built static HAIPAC site at ${output} (${mode} mode, base ${basePath})`);
+console.log(`Built static HAIPAC site at ${output} (${mode} mode, base ${basePath}, indexing ${indexingEnabled ? "enabled" : "disabled"})`);

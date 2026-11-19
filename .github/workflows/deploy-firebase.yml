@@ -32,11 +32,33 @@ jobs:
         run: npm ci --prefix functions
       - name: Install email Functions dependencies
         run: npm ci --prefix email-functions
+      - name: Verify selected custom domain before production build
+        shell: bash
+        env:
+          HAIPAC_PUBLIC_URL: ${{ vars.HAIPAC_PUBLIC_URL }}
+        run: |
+          set -euo pipefail
+          public_url="${HAIPAC_PUBLIC_URL:-https://haipac-7e19d.web.app}"
+          if [[ "$public_url" != "https://www.haipaclogistics.com" ]]; then
+            echo "Using the Firebase beta URL; custom-domain preflight is not required."
+            exit 0
+          fi
+          page="$(curl --fail --silent --show-error --retry 6 --retry-delay 5 "$public_url/")"
+          if ! grep -Fq '<title>HAIPAC Logistics — le suivi de vos colis</title>' <<< "$page"; then
+            echo "The selected custom domain is not serving the HAIPAC Hosting site yet." >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 6 --retry-delay 5 "$public_url/api/v1/communes" --output /dev/null
+          echo "The selected custom domain serves the HAIPAC site and API over HTTPS."
       - name: Build production frontend
         run: npm run build
         env:
           HAIPAC_MODE: production
           HAIPAC_API_BASE_URL: /api/
+          HAIPAC_PUBLIC_URL: ${{ vars.HAIPAC_PUBLIC_URL }}
+          HAIPAC_INDEXING_ENABLED: ${{ vars.HAIPAC_INDEXING_ENABLED }}
+          LEGAL_CONTENT_APPROVED: ${{ vars.LEGAL_CONTENT_APPROVED }}
+          OPERATIONS_READY: ${{ vars.OPERATIONS_READY }}
       - name: Compile Cloud Functions
         run: npm --prefix functions run build
       - name: Run logistics and role checks
@@ -106,6 +128,8 @@ jobs:
         shell: bash
         env:
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          HAIPAC_PUBLIC_URL: ${{ vars.HAIPAC_PUBLIC_URL }}
+          HAIPAC_INDEXING_ENABLED: ${{ vars.HAIPAC_INDEXING_ENABLED }}
           LEGAL_CONTENT_APPROVED: ${{ vars.LEGAL_CONTENT_APPROVED }}
           OPERATIONS_READY: ${{ vars.OPERATIONS_READY }}
         run: |
@@ -123,6 +147,24 @@ jobs:
           }
           const legalContentApproved = approvalValue("LEGAL_CONTENT_APPROVED");
           const operationsReady = approvalValue("OPERATIONS_READY");
+          const indexingEnabled = approvalValue("HAIPAC_INDEXING_ENABLED");
+          const publicUrl = (process.env.HAIPAC_PUBLIC_URL ?? "").trim() || "https://haipac-7e19d.web.app";
+          const allowedPublicUrls = new Set([
+            "https://haipac-7e19d.web.app",
+            "https://www.haipaclogistics.com",
+          ]);
+          if (!allowedPublicUrls.has(publicUrl)) {
+            console.error("Set HAIPAC_PUBLIC_URL to the HAIPAC beta or verified www domain URL.");
+            process.exit(1);
+          }
+          if (indexingEnabled === "true" && (
+            legalContentApproved !== "true"
+            || operationsReady !== "true"
+            || publicUrl !== "https://www.haipaclogistics.com"
+          )) {
+            console.error("Search indexing requires approved legal content and operations, plus the verified www domain.");
+            process.exit(1);
+          }
           const match = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+)$/.exec(sender);
           const domain = match?.[1]?.toLowerCase();
           if (!match || (domain !== "haipaclogistics.com" && !domain.endsWith(".haipaclogistics.com"))) {
@@ -132,7 +174,7 @@ jobs:
           const parameters = [
             "HAIPAC_FUNCTION_REGION=us-east4",
             "HAIPAC_RUNTIME_SERVICE_ACCOUNT=haipac-functions-runtime@haipac-7e19d.iam.gserviceaccount.com",
-            "HAIPAC_PUBLIC_URL=https://haipac-7e19d.web.app",
+            `HAIPAC_PUBLIC_URL=${publicUrl}`,
             `EMAIL_FROM=${sender}`,
             "EMAIL_PROVIDER_CONFIGURED=true",
             `LEGAL_CONTENT_APPROVED=${legalContentApproved}`,
@@ -153,7 +195,7 @@ jobs:
             ].join("\n"),
             { mode: 0o600 },
           );
-          console.log(`Production Functions parameters configured; legal approval=${legalContentApproved}, operations readiness=${operationsReady}.`);
+          console.log(`Production Functions parameters configured; legal approval=${legalContentApproved}, operations readiness=${operationsReady}, indexing=${indexingEnabled}.`);
           NODE
       - name: Provision the default Firebase Hosting site if needed
         run: |
@@ -174,6 +216,10 @@ jobs:
       - name: Deploy the HAIPAC frontend, API and email codebases
         run: npm exec -- firebase deploy --project haipac-7e19d --only hosting,functions:haipac-api,functions:haipac-email --non-interactive
       - name: Verify public frontend and API
+        env:
+          HAIPAC_PUBLIC_URL: ${{ vars.HAIPAC_PUBLIC_URL }}
         run: |
-          curl --fail --silent --show-error --retry 8 --retry-delay 5 https://haipac-7e19d.web.app/ --output /dev/null
-          curl --fail --silent --show-error --retry 8 --retry-delay 5 https://haipac-7e19d.web.app/api/v1/communes --output /dev/null
+          set -euo pipefail
+          public_url="${HAIPAC_PUBLIC_URL:-https://haipac-7e19d.web.app}"
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 "$public_url/" --output /dev/null
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 "$public_url/api/v1/communes" --output /dev/null
