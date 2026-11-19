@@ -31,14 +31,14 @@ document.addEventListener("click", (event) => {
 });
 
 const revealTargets = document.querySelectorAll(
-  ".trust-item, .section-heading, .service-card, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content"
+  ".trust-item, .section-heading, .service-card, .service-row-media, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content"
 );
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (revealTargets.length && !reduceMotion && "IntersectionObserver" in window) {
   document.documentElement.classList.add("motion-ready");
   revealTargets.forEach((element, index) => {
-    element.dataset.reveal = "";
+    element.dataset.reveal = element.matches(".faq-visual, .service-row-media") ? "image" : "text";
     element.style.transitionDelay = `${180 + Math.min(index % 4, 3) * 75}ms`;
   });
 
