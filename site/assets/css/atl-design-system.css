@@ -926,7 +926,7 @@ html[data-page="home"] .hero-scroll { bottom: 17px; }
   html[data-page="home"] .hero-copy h1 {
     max-width: 100%;
     margin-block: 18px 15px;
-    font-size: clamp(40px, 10.8vw, 58px);
+    font-size: clamp(39px, 11.8vw, 58px);
     line-height: 1.02;
     letter-spacing: -.06em;
     text-align: left;
@@ -948,7 +948,7 @@ html[data-page="home"] .hero-scroll { bottom: 17px; }
 @media (max-width: 390px) {
   html[data-page="home"] .hero-section { padding-top: 98px; }
   html[data-page="home"] .hero-grid { width: calc(100% - 32px); }
-  html[data-page="home"] .hero-copy h1 { font-size: clamp(36px, 10.4vw, 42px); }
+  html[data-page="home"] .hero-copy h1 { font-size: clamp(39px, 11.8vw, 46px); }
   html[data-page="home"] .hero-actions { align-items: flex-start; flex-direction: column; gap: 14px; }
   html[data-page="home"] .hero-actions .button { width: min(100%, 270px); }
   html[data-page="home"] .hero-visual .tracking-preview { padding: 15px; }
