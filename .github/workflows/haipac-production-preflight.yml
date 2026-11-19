@@ -126,3 +126,4 @@ jobs:
           else
             echo '| `www.haipaclogistics.com` CNAME | not yet on Firebase; no DNS records changed |' >> "$GITHUB_STEP_SUMMARY"
           fi
+          cat "$GITHUB_STEP_SUMMARY"
