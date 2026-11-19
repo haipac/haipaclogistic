@@ -67,7 +67,7 @@ html[data-page="home"] .hero-section::before {
   position: absolute;
   z-index: -2;
   inset: 0;
-  background: url("../images/generated-haitian-port.jpg") 52% 48% / cover no-repeat;
+  background: url("../images/haipac-port-hero.webp") 52% 48% / cover no-repeat;
   content: "";
   animation: hero-image-settle 1.25s cubic-bezier(.2, .7, .2, 1) both;
 }
