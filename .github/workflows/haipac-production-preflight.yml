@@ -117,13 +117,58 @@ jobs:
           fs.appendFileSync(out, lines.join('\n') + '\n');
           console.log(lines.join('\n'));
           NODE
-      - name: Check public DNS target without changing records
+      - name: Check website and sender DNS without changing records
         shell: bash
         run: |
           set -uo pipefail
-          cname="$(dig +short CNAME www.haipaclogistics.com | tail -n 1 | sed 's/\.$//')"
-          if [[ "$cname" == "haipac-7e19d.web.app" ]]; then
-            echo '| `www.haipaclogistics.com` CNAME | Firebase target |' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '| DNS record | Result |' >> "$GITHUB_STEP_SUMMARY"
+          echo '| --- | --- |' >> "$GITHUB_STEP_SUMMARY"
+
+          www_cname="$(dig +short CNAME www.haipaclogistics.com | tail -n 1 | sed 's/\.$//')"
+          if [[ "$www_cname" == "haipac-7e19d.web.app" ]]; then
+            echo '| `www` CNAME | points to Firebase Hosting |' | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo '| `www.haipaclogistics.com` CNAME | not yet on Firebase; no DNS records changed |' | tee -a "$GITHUB_STEP_SUMMARY"
+            echo '| `www` CNAME | not yet on Firebase Hosting |' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+          apex_a="$(dig +short A haipaclogistics.com | sort -V | paste -sd ',' -)"
+          if [[ "$apex_a" == "199.36.158.100" ]]; then
+            echo '| Apex A record | Firebase Hosting target present |' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo '| Apex A record | not yet the Firebase target; remove only confirmed Squarespace web A records |' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+          apex_hosting_marker="$(dig +short TXT haipaclogistics.com | tr -d '"' | grep -Fx 'hosting-site=haipac-7e19d' || true)"
+          if [[ -n "$apex_hosting_marker" ]]; then
+            echo '| Apex Firebase ownership TXT | present |' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo '| Apex Firebase ownership TXT | missing |' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+          resend_domain_cname="$(dig +short CNAME rsend.mail.haipaclogistics.com | tail -n 1 | sed 's/\.$//')"
+          if [[ "$resend_domain_cname" == "rsend.forge.rmta.net" ]]; then
+            echo '| Resend domain CNAME | present |' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo '| Resend domain CNAME | missing or different |' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+          resend_mail_cname="$(dig +short CNAME send.mail.haipaclogistics.com | tail -n 1 | sed 's/\.$//')"
+          if [[ "$resend_mail_cname" == "send.forge.rmta.net" ]]; then
+            echo '| Resend return-path CNAME | present |' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo '| Resend return-path CNAME | missing or different |' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+          resend_dkim="$(dig +short TXT resend._domainkey.mail.haipaclogistics.com)"
+          if [[ -n "$resend_dkim" ]]; then
+            echo '| Resend DKIM TXT | present (value hidden) |' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo '| Resend DKIM TXT | missing |' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+          dmarc="$(dig +short TXT _dmarc.haipaclogistics.com | tr -d '"' | grep -i '^v=DMARC1' || true)"
+          if [[ -n "$dmarc" ]]; then
+            echo '| DMARC TXT | present (value hidden) |' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo '| DMARC TXT | missing |' | tee -a "$GITHUB_STEP_SUMMARY"
           fi
