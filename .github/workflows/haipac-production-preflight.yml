@@ -51,15 +51,15 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           for secret in "${secrets[@]}"; do
             if ! gcloud secrets describe "$secret" --project=haipac-7e19d --format='value(name)' >/dev/null 2>&1; then
-              echo "| $secret | missing or not readable |" >> "$GITHUB_STEP_SUMMARY"
+              echo "| $secret | missing or not readable |" | tee -a "$GITHUB_STEP_SUMMARY"
               blocked=1
               continue
             fi
             versions="$(gcloud secrets versions list "$secret" --project=haipac-7e19d --filter='state=ENABLED' --format='value(name)' 2>/dev/null || true)"
             if [[ -n "$versions" ]]; then
-              echo "| $secret | resource exists; at least one enabled version |" >> "$GITHUB_STEP_SUMMARY"
+              echo "| $secret | resource exists; at least one enabled version |" | tee -a "$GITHUB_STEP_SUMMARY"
             else
-              echo "| $secret | resource exists; no enabled version or versions are not readable |" >> "$GITHUB_STEP_SUMMARY"
+              echo "| $secret | resource exists; no enabled version or versions are not readable |" | tee -a "$GITHUB_STEP_SUMMARY"
               blocked=1
             fi
           done
@@ -73,9 +73,9 @@ jobs:
           set -uo pipefail
           repository="$(gcloud artifacts repositories describe gcf-artifacts --project=haipac-7e19d --location=us-east4 --format=json 2>/dev/null || true)"
           if [[ -n "$repository" ]] && printf '%s' "$repository" | jq -e '.labels["firebase-functions-cleanup-opted-out"] == "true" or ((.cleanupPolicies // {}) | length > 0)' >/dev/null; then
-            echo '| `gcf-artifacts` cleanup | configured |' >> "$GITHUB_STEP_SUMMARY"
+            echo '| `gcf-artifacts` cleanup | configured |' | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo '| `gcf-artifacts` cleanup | missing or not readable |' >> "$GITHUB_STEP_SUMMARY"
+            echo '| `gcf-artifacts` cleanup | missing or not readable |' | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       - name: Check production variables without printing their values
         shell: bash
@@ -115,6 +115,7 @@ jobs:
           );
           lines.push(`| Indexing prerequisites | ${indexingAllowed ? 'satisfied or indexing disabled' : 'blocked: approvals and verified www URL required'} |`);
           fs.appendFileSync(out, lines.join('\n') + '\n');
+          console.log(lines.join('\n'));
           NODE
       - name: Check public DNS target without changing records
         shell: bash
@@ -122,8 +123,7 @@ jobs:
           set -uo pipefail
           cname="$(dig +short CNAME www.haipaclogistics.com | tail -n 1 | sed 's/\.$//')"
           if [[ "$cname" == "haipac-7e19d.web.app" ]]; then
-            echo '| `www.haipaclogistics.com` CNAME | Firebase target |' >> "$GITHUB_STEP_SUMMARY"
+            echo '| `www.haipaclogistics.com` CNAME | Firebase target |' | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo '| `www.haipaclogistics.com` CNAME | not yet on Firebase; no DNS records changed |' >> "$GITHUB_STEP_SUMMARY"
+            echo '| `www.haipaclogistics.com` CNAME | not yet on Firebase; no DNS records changed |' | tee -a "$GITHUB_STEP_SUMMARY"
           fi
-          cat "$GITHUB_STEP_SUMMARY"
