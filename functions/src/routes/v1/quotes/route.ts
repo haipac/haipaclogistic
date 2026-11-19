@@ -122,7 +122,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof Error && "code" in error && typeof (error as { code?: unknown }).code === "string") {
       const code = (error as { code: string }).code;
-      if (["RATE_CARD_NOT_ACTIVE", "ZONE_RATE_NOT_CONFIGURED", "MANUAL_QUOTE_REQUIRED", "QUOTE_AMOUNT_INVALID"].includes(code)) {
+      if (["RATE_CARD_NOT_ACTIVE", "RATE_CARD_NOT_YET_EFFECTIVE", "RATE_CARD_EXPIRED", "ZONE_RATE_NOT_CONFIGURED", "MANUAL_QUOTE_REQUIRED", "QUOTE_AMOUNT_INVALID"].includes(code)) {
         return Response.json({ error: code }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
       }
     }

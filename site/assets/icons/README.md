@@ -1,7 +1,12 @@
-# Icônes Remix Icon
+# Icônes de l’interface
 
-Les icônes SVG de ce dossier proviennent du dépôt officiel Remix-Design/RemixIcon, révision $sha : https://github.com/Remix-Design/RemixIcon/tree/9fb7967c0a4c09910161192bde99efd3df09f5eb/icons
+Les pictogrammes SVG de ce dossier sont issus du dépôt officiel [Remix Icon](https://github.com/Remix-Design/RemixIcon), révision `9fb7967c0a4c09910161192bde99efd3df09f5eb`.
 
-Fichiers : rrow-right-up-line.svg, arth-line.svg, plane-line.svg, 	ruck-line.svg.
+Fichiers utilisés :
 
-Licence Remix Icon v1.0 : voir RemixIcon-License.txt et https://github.com/Remix-Design/RemixIcon/blob/9fb7967c0a4c09910161192bde99efd3df09f5eb/License. Les icônes sont des SVG d’interface afin de conserver leur netteté à toutes les résolutions.
+- `arrow-right-up-line.svg`
+- `earth-line.svg`
+- `plane-line.svg`
+- `truck-line.svg`
+
+La licence Remix Icon v1.0 est conservée dans [`RemixIcon-License.txt`](RemixIcon-License.txt) et publiée dans le dépôt officiel sous [`License`](https://github.com/Remix-Design/RemixIcon/blob/9fb7967c0a4c09910161192bde99efd3df09f5eb/License). Ces ressources restent en SVG afin de conserver la netteté des icônes d’interface à toutes les résolutions.

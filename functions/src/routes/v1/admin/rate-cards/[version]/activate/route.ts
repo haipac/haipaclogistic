@@ -2,7 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { ApiError, requireAdmin } from "@/lib/firebase/auth";
 import { apiFailure, jsonOk } from "@/lib/api/http";
-import { RateCardSchema } from "@/lib/logistics/rates";
+import { getRateCardEffectiveDateError, RateCardSchema } from "@/lib/logistics/rates";
 
 
 export async function POST(request: Request, context: { params: Promise<{ version: string }> }) {
@@ -21,6 +21,8 @@ export async function POST(request: Request, context: { params: Promise<{ versio
       const activeCard = {
         version: storedCard.version,
         status: "active",
+        effectiveFrom: storedCard.effectiveFrom,
+        effectiveUntil: storedCard.effectiveUntil,
         currency: storedCard.currency,
         tierBasis: storedCard.tierBasis,
         volumetricDivisor: storedCard.volumetricDivisor,
@@ -30,6 +32,8 @@ export async function POST(request: Request, context: { params: Promise<{ versio
       };
       const validated = RateCardSchema.safeParse(activeCard);
       if (!validated.success) throw new ApiError(422, "RATE_CARD_INCOMPLETE");
+      const effectiveDateError = getRateCardEffectiveDateError(validated.data);
+      if (effectiveDateError) throw new ApiError(422, effectiveDateError);
 
       const previousVersion = settingsSnapshot.get("activeVersion");
       if (typeof previousVersion === "string" && previousVersion !== version) {

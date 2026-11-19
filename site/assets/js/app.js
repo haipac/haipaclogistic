@@ -173,6 +173,8 @@ function requestErrorMessage(error, fallback) {
   if (error?.message === "AUTH_REQUIRED" || error?.message === "AUTH_INVALID") return "Votre session a expiré. Reconnectez-vous.";
   if (error?.message === "ADMIN_REQUIRED" || error?.message === "OPERATIONS_REQUIRED") return "Votre compte n’a pas encore le rôle nécessaire.";
   if (error?.message === "PRODUCTION_NOT_READY" || error?.message === "LEGAL_CONTENT_NOT_APPROVED" || error?.message === "OPERATIONS_NOT_READY") return "Ce service n’est pas encore ouvert. HAIPAC doit terminer sa configuration.";
+  if (error?.message === "RATE_CARD_NOT_YET_EFFECTIVE") return "La date d’effet de ce barème n’est pas encore arrivée.";
+  if (error?.message === "RATE_CARD_EXPIRED") return "Ce barème a dépassé sa date de validité.";
   return fallback;
 }
 
@@ -530,8 +532,12 @@ function initAdmin() {
   let adminPolicies = {};
   let selectedAdminPolicy = "data-retention";
   let adminPolicyDraftDirty = false;
+  let selectedRateDraftVersion = null;
+  let activeRateVersion = null;
+  let rateDraftDirty = false;
   const emptyRateDraft = { version: "", status: "draft", currency: "HTG", tierBasis: "rounded_billable_kg", volumetricDivisor: 6000, minimumBillableKg: 1, maxAutoQuoteKg: 100, zones: { local: [], regional: [], national: [] } };
   const envLabels = {
+    rateCardEffective: "Barème dans sa période de validité",
     firebaseAdminIdentity: "Identité Firebase Admin / OIDC", smartCutSignature: "Signature Smart Cut → HAIPAC",
     secureClaimEmail: "Chiffrement des liens de réclamation", deliveryCodeSecret: "Secret des codes de remise",
     trackingRateLimit: "Protection du suivi public", emailProvider: "E-mail transactionnel",
@@ -541,6 +547,65 @@ function initAdmin() {
     operationsProceduresPublished: "Procédures opérationnelles versionnées",
     operationsReady: "Procédures opérationnelles validées", publicUrlConfigured: "URL publique HTTPS configurée",
   };
+  function haipacToday() {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Port-au-Prince", year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(new Date());
+    const part = (type) => parts.find((item) => item.type === type)?.value ?? "";
+    return `${part("year")}-${part("month")}-${part("day")}`;
+  }
+  function isValidRateDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }
+  function setRateDraftStatus(message, type = "") {
+    const status = element("rate-draft-status");
+    status.textContent = message;
+    status.className = `account-notice${type ? ` ${type}` : ""}`;
+  }
+  function readRateDraft() {
+    let card;
+    try { card = JSON.parse(element("rate-draft").value); } catch {
+      setRateDraftStatus("Le JSON du barème est invalide.", "is-error");
+      return null;
+    }
+    if (!card || typeof card !== "object" || Array.isArray(card)) {
+      setRateDraftStatus("Le contenu du barème doit être un objet JSON.", "is-error");
+      return null;
+    }
+    const version = typeof card.version === "string" ? card.version.trim() : "";
+    if (!/^[a-zA-Z0-9._-]{1,50}$/.test(version)) {
+      setRateDraftStatus("Saisissez un identifiant de version de 1 à 50 caractères (lettres, chiffres, point, tiret ou souligné).", "is-error");
+      return null;
+    }
+    if (version === activeRateVersion) {
+      setRateDraftStatus("La version active ne peut pas être modifiée. Choisissez un nouvel identifiant de version.", "is-error");
+      return null;
+    }
+    const effectiveFrom = element("rate-effective-from").value;
+    const effectiveUntil = element("rate-effective-until").value;
+    if (!isValidRateDate(effectiveFrom)) {
+      setRateDraftStatus("Choisissez une date d’effet valide.", "is-error");
+      return null;
+    }
+    if (effectiveUntil && (!isValidRateDate(effectiveUntil) || effectiveUntil < effectiveFrom)) {
+      setRateDraftStatus("La date de fin doit être valide et égale ou postérieure à la date d’effet.", "is-error");
+      return null;
+    }
+    card.version = version;
+    card.status = "draft";
+    card.effectiveFrom = effectiveFrom;
+    card.effectiveUntil = effectiveUntil || null;
+    return card;
+  }
+  function rateDateIssue(card) {
+    const today = haipacToday();
+    if (!card.effectiveFrom || !isValidRateDate(card.effectiveFrom)) return "Choisissez une date d’effet pour ce brouillon.";
+    if (today < card.effectiveFrom) return `Ce barème prendra effet le ${card.effectiveFrom}. Il pourra être activé à partir de cette date.`;
+    if (card.effectiveUntil && today > card.effectiveUntil) return `Ce barème a expiré le ${card.effectiveUntil} et ne peut pas être activé.`;
+    return null;
+  }
   async function load() {
     if (!currentUser) return;
     setStatus(notice, "Chargement de la configuration…");
@@ -560,7 +625,11 @@ function initAdmin() {
       element("readiness-heading").textContent = overview.productionReady ? "Prêt pour la production" : "Configuration incomplète";
       element("readiness-pill").textContent = overview.productionReady ? "PRÊT" : "BLOQUÉ";
       element("readiness-pill").className = `readiness-pill${overview.productionReady ? " is-ready" : ""}`;
-      element("readiness-rate").textContent = overview.activeRateVersion ?? "Aucun";
+      element("readiness-rate").textContent = overview.activeRateVersion
+        ? (overview.rateCardDateError === "RATE_CARD_EXPIRED" ? `Expiré · ${overview.activeRateVersion}`
+          : overview.rateCardDateError === "RATE_CARD_NOT_YET_EFFECTIVE" ? `À venir · ${overview.activeRateVersion}`
+            : overview.rateCardDateError ? `À vérifier · ${overview.activeRateVersion}` : overview.activeRateVersion)
+        : "Aucun";
       element("readiness-communes").textContent = String(overview.activeCommuneCount ?? 0);
       element("readiness-shipments").textContent = String(overview.openShipmentCount ?? 0);
       element("readiness-emails").textContent = String(overview.pendingEmailCount ?? 0);
@@ -568,12 +637,33 @@ function initAdmin() {
       element("origin-code").value = String(originData.originCommuneCode ?? "");
       const communes = Array.isArray(communeData.communes) ? communeData.communes : [];
       element("admin-communes").innerHTML = communes.length ? communes.map((item) => `<div class="admin-commune"><div><strong>${escapeHtml(item.name)} <small>(${escapeHtml(item.code)})</small></strong><span>${escapeHtml(item.departmentName)} · ${escapeHtml(item.departmentCode)}</span></div><span class="readiness-pill${item.active ? " is-ready" : ""}">${item.active ? "Active" : "Inactive"}</span></div>`).join("") : `<p class="account-empty">Aucune commune n’est encore configurée.</p>`;
-      const active = (rateData.rateCards ?? []).find((card) => card.id === overview.activeRateVersion);
-      element("rate-draft").value = JSON.stringify(active ? {
-        version: active.id, status: "draft", currency: active.currency, tierBasis: active.tierBasis,
-        volumetricDivisor: active.volumetricDivisor, minimumBillableKg: active.minimumBillableKg,
-        maxAutoQuoteKg: active.maxAutoQuoteKg, zones: active.zones,
-      } : emptyRateDraft, null, 2);
+      const rateCards = Array.isArray(rateData.rateCards) ? rateData.rateCards : [];
+      activeRateVersion = rateData.activeVersion ?? overview.activeRateVersion ?? null;
+      const savedDraft = rateCards.find((card) => card.status === "draft") ?? null;
+      const active = rateCards.find((card) => (card.id ?? card.version) === activeRateVersion) ?? null;
+      selectedRateDraftVersion = savedDraft ? (savedDraft.id ?? savedDraft.version) : null;
+      rateDraftDirty = false;
+      const source = savedDraft ?? active;
+      const editorCard = source ? {
+        version: savedDraft ? (savedDraft.id ?? savedDraft.version) : "",
+        status: "draft", currency: source.currency, tierBasis: source.tierBasis,
+        volumetricDivisor: source.volumetricDivisor, minimumBillableKg: source.minimumBillableKg,
+        maxAutoQuoteKg: source.maxAutoQuoteKg, zones: source.zones,
+      } : emptyRateDraft;
+      element("rate-draft").value = JSON.stringify(editorCard, null, 2);
+      element("rate-effective-from").value = typeof savedDraft?.effectiveFrom === "string" ? savedDraft.effectiveFrom : "";
+      element("rate-effective-until").value = typeof savedDraft?.effectiveUntil === "string" ? savedDraft.effectiveUntil : "";
+      const dateIssue = savedDraft ? rateDateIssue(savedDraft) : null;
+      element("activate-rate").disabled = !savedDraft || Boolean(dateIssue);
+      if (savedDraft) {
+        setRateDraftStatus(dateIssue
+          ? `Brouillon ${selectedRateDraftVersion} enregistré. ${dateIssue}`
+          : `Brouillon ${selectedRateDraftVersion} enregistré et prêt à être activé. La période sélectionnée est inclusive au fuseau d’Haïti.`);
+      } else if (active) {
+        setRateDraftStatus(`Le barème actif ${activeRateVersion} est chargé comme modèle. Choisissez une nouvelle version et ses dates, puis enregistrez-la comme brouillon.`);
+      } else {
+        setRateDraftStatus("Aucun barème enregistré. Saisissez un tarif validé, une nouvelle version et sa période avant d’enregistrer le brouillon.");
+      }
       renderAdminLegalDocument();
       renderAdminPolicyDocument();
       setStatus(notice, "Configuration chargée.", "is-success");
@@ -644,19 +734,29 @@ function initAdmin() {
   element("save-origin").addEventListener("click", () => void mutate(() => request("/v1/admin/dispatch-origin", {
     method: "PUT", user: currentUser, body: JSON.stringify({ communeCode: element("origin-code").value.trim().toUpperCase() }),
   }), "L’origine doit correspondre à une commune active.", "Point d’origine enregistré."));
+  for (const id of ["rate-draft", "rate-effective-from", "rate-effective-until"]) {
+    element(id).addEventListener("input", () => {
+      rateDraftDirty = true;
+      element("activate-rate").disabled = true;
+      setRateDraftStatus("Le brouillon a été modifié. Enregistrez ces changements avant de pouvoir l’activer.");
+    });
+  }
   element("rate-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    let card;
-    try { card = JSON.parse(element("rate-draft").value); } catch { return setStatus(notice, "Le JSON du barème est invalide.", "is-error"); }
-    if (!card.version) return setStatus(notice, "Ajoutez un identifiant de version au barème.", "is-error");
+    const card = readRateDraft();
+    if (!card) return;
     void mutate(() => request(`/v1/admin/rate-cards/${encodeURIComponent(card.version)}`, {
       method: "PUT", user: currentUser, body: JSON.stringify(card),
     }), "Barème invalide, incomplet ou impossible à enregistrer.", "Barème enregistré en brouillon. Il ne sera pas utilisé avant son activation.");
   });
   element("activate-rate").addEventListener("click", () => {
-    let card;
-    try { card = JSON.parse(element("rate-draft").value); } catch { return setStatus(notice, "Le JSON du barème est invalide.", "is-error"); }
-    if (!card.version) return setStatus(notice, "Ajoutez un identifiant de version au barème.", "is-error");
+    if (!selectedRateDraftVersion || rateDraftDirty) return setRateDraftStatus("Enregistrez un brouillon avant de l’activer.", "is-error");
+    const card = readRateDraft();
+    if (!card) return;
+    if (card.version !== selectedRateDraftVersion) return setRateDraftStatus("La version affichée ne correspond pas au brouillon enregistré. Enregistrez d’abord le brouillon.", "is-error");
+    const dateIssue = rateDateIssue(card);
+    if (dateIssue) return setRateDraftStatus(dateIssue, "is-error");
+    if (!window.confirm(`Activer le barème ${card.version} du ${card.effectiveFrom}${card.effectiveUntil ? ` au ${card.effectiveUntil} inclus` : " sans date de fin"} ?`)) return;
     void mutate(() => request(`/v1/admin/rate-cards/${encodeURIComponent(card.version)}/activate`, {
       method: "POST", user: currentUser,
     }), "Activation refusée : créez d’abord un brouillon complet, sans trou dans les tranches de chaque zone.", "Nouveau barème activé.");

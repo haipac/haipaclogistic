@@ -125,6 +125,8 @@ before(async () => {
   await db.collection("rateCards").doc(rateVersion).set({
     version: rateVersion,
     status: "active",
+    effectiveFrom: "2026-01-01",
+    effectiveUntil: null,
     currency: "HTG",
     tierBasis: "rounded_billable_kg",
     volumetricDivisor: 6000,

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { quoteParcels, RateCardSchema, type RateCard } from "@/lib/logistics/rates";
+import { getHaipacBusinessDate, quoteParcels, RateCardSchema, type RateCard } from "@/lib/logistics/rates";
 import { calculateBillableWeight } from "@/lib/logistics/weight";
 
 // Synthetic amounts exercise the calculation only; they are not HAIPAC prices.
 const fixtureRateCard: RateCard = {
   version: "test-fixture",
   status: "active",
+  effectiveFrom: "2026-01-01",
+  effectiveUntil: null,
   currency: "HTG",
   tierBasis: "rounded_billable_kg",
   volumetricDivisor: 6000,
@@ -34,6 +36,10 @@ test("billable weight rounds every fraction upward and preserves whole kilograms
 
   assert.equal(fractional.roundedBillableWeightKg, 3);
   assert.equal(whole.roundedBillableWeightKg, 2);
+});
+
+test("rate validity dates use the Haiti business timezone", () => {
+  assert.equal(getHaipacBusinessDate(new Date("2026-11-20T03:30:00.000Z")), "2026-11-19");
 });
 
 test("volumetric weight is compared with real weight before upward rounding", () => {
@@ -76,6 +82,16 @@ test("rejects an active tariff with a gap instead of guessing a tier", () => {
   assert.equal(RateCardSchema.safeParse(invalid).success, false);
 });
 
+test("accepts Firestore activation metadata when validating the active card", () => {
+  const storedCard = {
+    ...fixtureRateCard,
+    updatedAt: { seconds: 1 },
+    updatedBy: "synthetic-admin",
+    activatedAt: { seconds: 2 },
+  };
+  assert.equal(RateCardSchema.safeParse(storedCard).success, true);
+});
+
 test("requires a manual quote above the configured automatic weight limit", () => {
   assert.throws(
     () => quoteParcels(fixtureRateCard, [{
@@ -87,4 +103,39 @@ test("requires a manual quote above the configured automatic weight limit", () =
     }], "local"),
     { code: "MANUAL_QUOTE_REQUIRED" },
   );
+});
+
+test("does not quote before the tariff start date", () => {
+  assert.throws(
+    () => quoteParcels(fixtureRateCard, [{
+      packageRef: "future",
+      lengthCm: 10,
+      widthCm: 10,
+      heightCm: 10,
+      realWeightKg: 2,
+    }], "local", "2025-12-31"),
+    { code: "RATE_CARD_NOT_YET_EFFECTIVE" },
+  );
+});
+
+test("a tariff remains valid through its inclusive end date, then fails closed", () => {
+  const endingCard = { ...fixtureRateCard, effectiveUntil: "2026-11-19" };
+  const parcel = [{
+    packageRef: "end-date",
+    lengthCm: 10,
+    widthCm: 10,
+    heightCm: 10,
+    realWeightKg: 2,
+  }];
+
+  assert.equal(quoteParcels(endingCard, parcel, "local", "2026-11-19").totalHtg, 110);
+  assert.throws(
+    () => quoteParcels(endingCard, parcel, "local", "2026-11-20"),
+    { code: "RATE_CARD_EXPIRED" },
+  );
+});
+
+test("rejects an end date earlier than the start date", () => {
+  const invalid = { ...fixtureRateCard, effectiveFrom: "2026-11-20", effectiveUntil: "2026-11-19" };
+  assert.equal(RateCardSchema.safeParse(invalid).success, false);
 });

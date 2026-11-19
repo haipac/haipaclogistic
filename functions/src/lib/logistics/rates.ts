@@ -24,6 +24,11 @@ const ZoneTableSchema = z.object({
   national: ZoneTiersSchema,
 }).strict();
 
+const LocalDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}, "RATE_DATE_INVALID");
+
 function tiersCoverConfiguredRange(
   zones: z.infer<typeof ZoneTableSchema>,
   maxAutoQuoteKg: number,
@@ -53,6 +58,8 @@ function tiersCoverConfiguredRange(
 export const RateCardSchema = z.object({
   version: z.string().min(1).max(50),
   status: z.enum(["draft", "active", "retired"]),
+  effectiveFrom: LocalDateSchema,
+  effectiveUntil: LocalDateSchema.nullable(),
   currency: z.literal("HTG"),
   tierBasis: z.literal("rounded_billable_kg"),
   volumetricDivisor: z.literal(6000),
@@ -61,7 +68,16 @@ export const RateCardSchema = z.object({
   zones: ZoneTableSchema,
   updatedAt: z.unknown().optional(),
   updatedBy: z.string().optional(),
+  activatedAt: z.unknown().optional(),
+  retiredAt: z.unknown().optional(),
 }).strict().superRefine((card, context) => {
+  if (card.effectiveUntil && card.effectiveUntil < card.effectiveFrom) {
+    context.addIssue({
+      code: "custom",
+      path: ["effectiveUntil"],
+      message: "RATE_END_BEFORE_START",
+    });
+  }
   if (card.status === "active" && !tiersCoverConfiguredRange(card.zones, card.maxAutoQuoteKg)) {
     context.addIssue({
       code: "custom",
@@ -72,6 +88,26 @@ export const RateCardSchema = z.object({
 });
 
 export type RateCard = z.infer<typeof RateCardSchema>;
+
+export function getHaipacBusinessDate(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Port-au-Prince",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export function getRateCardEffectiveDateError(
+  card: Pick<RateCard, "effectiveFrom" | "effectiveUntil">,
+  businessDate = getHaipacBusinessDate(),
+) {
+  if (businessDate < card.effectiveFrom) return "RATE_CARD_NOT_YET_EFFECTIVE";
+  if (card.effectiveUntil && businessDate > card.effectiveUntil) return "RATE_CARD_EXPIRED";
+  return null;
+}
 
 export type QuoteParcel = ParcelMeasurements & {
   packageRef: string;
@@ -110,6 +146,7 @@ export function quoteParcels(
   rateCardInput: unknown,
   parcels: QuoteParcel[],
   zoneId: string,
+  businessDate = getHaipacBusinessDate(),
 ): { parcels: ParcelQuote[]; totalHtg: number; rateVersion: string } {
   const parsed = RateCardSchema.safeParse(rateCardInput);
   if (!parsed.success || parsed.data.status !== "active") {
@@ -117,6 +154,8 @@ export function quoteParcels(
   }
 
   const card = parsed.data;
+  const dateError = getRateCardEffectiveDateError(card, businessDate);
+  if (dateError) throw new QuoteUnavailableError(dateError);
   const zoneTiers = card.zones[zoneId as keyof RateCard["zones"]];
   if (!zoneTiers) throw new QuoteUnavailableError("ZONE_RATE_NOT_CONFIGURED");
 
