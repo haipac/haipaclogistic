@@ -9,7 +9,7 @@ Read this file and the parent Smart Cut Services guide before publishing or chan
 - Frontend: static HTML, CSS and JavaScript in `site/`; `npm run build` writes the deployable site to `dist/`.
 - Hosting: Firebase Hosting in project `haipac-7e19d`. Its default beta URL is `https://haipac-7e19d.web.app`. GitHub stores the source and workflows; GitHub Pages is not the production host.
 - API: Cloud Functions function `api` in codebase `haipac-api`; scheduled `processHaipacEmailOutbox` in codebase `haipac-email`. Both run in `us-east4`. Hosting rewrites `/api/**` to `api`.
-- The public custom domain is `www.haipaclogistics.com`. The latest read-only DNS preflight resolves it to Firebase Hosting, but HTTPS certificate validation still fails; keep `https://haipac-7e19d.web.app` as the active beta URL until Firebase reports the certificate active and public HTTPS verification succeeds.
+- The public custom domain is `www.haipaclogistics.com`. On 2026-11-20, the read-only preflight run `44679739724` reported both custom domains host/ownership active, the apex certificate active, and the `www` certificate still propagating. A direct HTTPS check subsequently returned `200` for `https://www.haipaclogistics.com/` and `/api/v1/communes`; `https://haipaclogistics.com/` returned `301` to `www`. Keep `HAIPAC_PUBLIC_URL` on its beta default until a fresh Firebase preflight reports the `www` certificate as `CERT_ACTIVE` and the public HTTPS checks still pass.
 - Never use Smart Cut’s Firebase project `smartcutservices-9ce54` for HAIPAC. The project file `.firebaserc` pins this repository to `haipac-7e19d`.
 
 ## Before any production deploy

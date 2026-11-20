@@ -1339,3 +1339,100 @@ html[data-page="home"] .faq-visual figcaption {
     text-align: center;
   }
 }
+
+/* Admin configuration hub: make each owner-controlled setting easy to find. */
+html[data-page="admin"] .admin-settings-index {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 24px 0 12px;
+}
+html[data-page="admin"] .admin-settings-index a {
+  display: flex;
+  min-height: 126px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 15px;
+  border: 1px solid #dedbd8;
+  color: var(--ink);
+  background: #fff;
+  text-decoration: none;
+  transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
+}
+html[data-page="admin"] .admin-settings-index a:hover,
+html[data-page="admin"] .admin-settings-index a:focus-visible {
+  border-color: var(--coral);
+  background: #fff9f7;
+  transform: translateY(-2px);
+}
+html[data-page="admin"] .admin-settings-index a > span {
+  color: var(--coral);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+html[data-page="admin"] .admin-settings-index strong {
+  margin-top: 12px;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+html[data-page="admin"] .admin-settings-index small {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+html[data-page="admin"] .admin-secure-note {
+  margin: 0 0 24px;
+  padding: 15px 17px;
+  border-left: 3px solid var(--coral);
+  background: #f3f0ed;
+}
+html[data-page="admin"] .admin-secure-note strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+html[data-page="admin"] .admin-secure-note p {
+  max-width: 820px;
+  margin: 5px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+html[data-page="admin"] #admin-coverage,
+html[data-page="admin"] #admin-rates,
+html[data-page="admin"] #admin-legal,
+html[data-page="admin"] #admin-policies,
+html[data-page="admin"] #admin-team {
+  scroll-margin-top: 24px;
+}
+html[data-page="admin"] .rate-structure-help {
+  border: 1px solid #e8e5e2;
+  background: #fbfaf9;
+}
+html[data-page="admin"] .rate-structure-help summary {
+  padding: 12px 14px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 750;
+}
+html[data-page="admin"] .rate-structure-help pre {
+  overflow-x: auto;
+  margin: 0 14px 12px;
+  padding: 14px;
+  background: #102b42;
+  color: #e4f1ef;
+  font: 12px/1.6 Consolas, monospace;
+}
+html[data-page="admin"] .rate-structure-help .admin-help { margin: 0 14px 14px; }
+@media (max-width: 900px) {
+  html[data-page="admin"] .admin-settings-index { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  html[data-page="admin"] .admin-settings-index { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  html[data-page="admin"] .admin-settings-index a { min-height: 116px; padding: 12px; }
+  html[data-page="admin"] .admin-settings-index strong { font-size: 14px; }
+  html[data-page="admin"] .admin-secure-note { padding: 13px; }
+}

@@ -22,6 +22,39 @@ menu?.addEventListener("click", (event) => {
   if (event.target.closest("a")) setMenuOpen(false);
 });
 
+const capabilityExplorer = document.querySelector("[data-capability-explorer]");
+if (capabilityExplorer) {
+  const tabs = [...capabilityExplorer.querySelectorAll("[data-capability-tab]")];
+  const panels = [...capabilityExplorer.querySelectorAll("[data-capability-panel]")];
+  const activateCapability = (activeTab, { moveFocus = false } = {}) => {
+    const selected = activeTab.dataset.capabilityTab;
+    tabs.forEach((tab) => {
+      const isActive = tab === activeTab;
+      tab.setAttribute("aria-selected", String(isActive));
+      tab.tabIndex = isActive ? 0 : -1;
+      if (isActive && moveFocus) tab.focus();
+    });
+    panels.forEach((panel) => {
+      const isActive = panel.dataset.capabilityPanel === selected;
+      panel.hidden = !isActive;
+      panel.toggleAttribute("data-active", isActive);
+    });
+  };
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activateCapability(tab));
+    tab.addEventListener("keydown", (event) => {
+      const nextIndex = event.key === "ArrowRight" ? (index + 1) % tabs.length
+        : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length
+          : event.key === "Home" ? 0
+            : event.key === "End" ? tabs.length - 1 : -1;
+      if (nextIndex < 0) return;
+      event.preventDefault();
+      activateCapability(tabs[nextIndex], { moveFocus: true });
+    });
+  });
+}
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && header?.dataset.menuOpen === "true") {
     setMenuOpen(false, { returnFocus: true });
@@ -32,15 +65,68 @@ document.addEventListener("click", (event) => {
   if (header?.dataset.menuOpen === "true" && !header.contains(event.target)) setMenuOpen(false);
 });
 
+const journalFilters = document.querySelector("[data-journal-filters]");
+if (journalFilters) {
+  const filterButtons = [...journalFilters.querySelectorAll("[data-journal-filter]")];
+  const journalCards = [...document.querySelectorAll("[data-journal-category]")];
+  const journalStatus = document.querySelector("[data-journal-status]");
+  const journalEmpty = document.querySelector("[data-journal-empty]");
+  const applyJournalFilter = (filter) => {
+    const visibleCards = journalCards.filter((card) => filter === "all" || card.dataset.journalCategory === filter);
+    journalCards.forEach((card) => {
+      const visible = visibleCards.includes(card);
+      card.hidden = !visible;
+      card.classList.remove("journal-filter-enter");
+      if (visible) {
+        void card.offsetWidth;
+        card.classList.add("journal-filter-enter");
+      }
+    });
+    filterButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.journalFilter === filter)));
+    if (journalEmpty) journalEmpty.hidden = visibleCards.length !== 0;
+    if (journalStatus) journalStatus.textContent = `${visibleCards.length} ${visibleCards.length === 1 ? "guide affiché" : "guides affichés"}.`;
+  };
+
+  filterButtons.forEach((button) => button.addEventListener("click", () => applyJournalFilter(button.dataset.journalFilter)));
+  document.querySelector("[data-journal-reset]")?.addEventListener("click", () => {
+    const allButton = filterButtons.find((button) => button.dataset.journalFilter === "all");
+    if (allButton) {
+      applyJournalFilter("all");
+      allButton.focus();
+    }
+  });
+}
+
+const contactMailForm = document.querySelector("[data-contact-mail-form]");
+if (contactMailForm) {
+  const status = contactMailForm.querySelector("[data-contact-form-status]");
+  const mailLink = contactMailForm.querySelector("[data-contact-mail-link]");
+  contactMailForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!contactMailForm.reportValidity() || !mailLink) return;
+
+    const formData = new FormData(contactMailForm);
+    const name = String(formData.get("name") || "").trim();
+    const email = String(formData.get("email") || "").trim();
+    const subject = String(formData.get("subject") || "Question générale").trim();
+    const message = String(formData.get("message") || "").trim();
+    const body = `Nom : ${name}\nE-mail de réponse : ${email}\n\n${message}`;
+    mailLink.href = `mailto:haipaclogistics@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    mailLink.hidden = false;
+    if (status) status.textContent = "Votre message est prêt. Choisissez le lien ci-dessous pour l’ouvrir dans votre application e-mail; il n’a pas encore été envoyé.";
+    mailLink.focus();
+  });
+}
+
 const revealTargets = document.querySelectorAll(
-  ".trust-item, .section-heading, .service-card, .service-row-media, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content, .capability-item, .guide-card, .public-hero-copy, .public-hero-media, .public-intro-grid > *, .public-feature-copy, .public-feature-media, .public-step-grid li, .public-faq-grid > *, .public-cta-inner > *, .about-hero > *, .values-grid article, .pricing-hero > *, .pricing-factor-grid article, .pricing-notice, .contact-hero > *, .contact-grid > *, .contact-note p, .guides-hero > *, .guide-article > *, .article-heading > *, .article-cover, .article-layout > *, .article-related > *"
+  ".trust-item, .section-heading, .service-card, .service-row-media, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content, .capability-explorer, .capability-panel, .guide-card, .blog-card, .journal-filters > *, .journal-card, .public-hero-copy, .public-hero-media, .public-intro-grid > *, .public-feature-copy, .public-feature-media, .public-step-grid li, .public-faq-grid > *, .public-cta-inner > *, .about-hero > *, .about-network-visual, .team-hero > *, .team-role-card, .team-responsibility-grid > *, .values-grid article, .about-commitment-copy > *, .commitment-list li, .readiness-grid article, .pricing-hero > *, .pricing-factor-grid article, .pricing-notice, .weight-rule-copy > *, .weight-rule-media, .weight-equation > *, .pricing-publication-list article, .contact-hero > *, .contact-grid > *, .contact-form-layout > *, .contact-topic-grid > *, .contact-note p, .guides-hero > *, .guide-article > *, .article-heading > *, .article-cover, .article-layout > *, .article-related > *"
 );
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (revealTargets.length && !reduceMotion && "IntersectionObserver" in window) {
   document.documentElement.classList.add("motion-ready");
   revealTargets.forEach((element, index) => {
-    element.dataset.reveal = element.matches(".faq-visual, .service-row-media, .public-hero-media, .public-feature-media, .about-hero-media, .contact-visual") ? "image" : "text";
+    element.dataset.reveal = element.matches(".faq-visual, .service-row-media, .public-hero-media, .public-feature-media, .about-hero-media, .about-network-visual, .team-orbit, .about-commitment-media, .weight-rule-media, .contact-visual") ? "image" : "text";
     element.style.transitionDelay = `${180 + Math.min(index % 4, 3) * 75}ms`;
   });
 
