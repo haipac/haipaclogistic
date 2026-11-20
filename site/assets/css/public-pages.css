@@ -256,6 +256,10 @@
 .contact-topic-grid h3 { margin: 19px 0 7px; font: 500 22px "Space Grotesk", sans-serif; letter-spacing: -.035em; }
 .contact-topic-grid p { margin: 0; color: var(--page-muted); font-size: 12px; line-height: 1.7; }
 .contact-topic-grid b { display: flex; justify-content: space-between; gap: 10px; width: 100%; margin-top: auto; padding-top: 20px; color: #bd3e38; font-size: 12px; font-weight: 650; }
+.solution-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); }
+.home-solutions-link { display: flex; justify-content: flex-end; margin: 24px 0 0; }
+.home-solutions-link .text-link { color: #bd3e38; font-size: 13px; font-weight: 650; text-decoration: none; }
+.home-solutions-link .text-link:hover { color: #812c29; }
 .guides-hero { padding-block: clamp(72px, 10vw, 130px) 55px; }
 .guides-hero h1 { max-width: 900px; }
 .guide-articles { background: #f6f5f3; }
@@ -427,4 +431,56 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .capability-tab, .capability-panel-copy, .capability-panel figure img, .guide-card, .guide-card-link b, .journal-card, .journal-image img, .public-hero-media img, .about-hero-media img, .about-network-visual, .contact-visual img, .public-feature-media img, .about-commitment-media img, .weight-rule-media img, .readiness-grid article, .contact-topic-grid > a, .team-role-card, .team-orbit, .journal-filters button, .blog-card, .journal-empty, .article-cover img, .article-back, .article-toc a { animation: none !important; transition: none !important; }
   .about-network-visual .network-routes path, .about-network-visual .network-nodes circle { animation: none !important; stroke-dashoffset: 0; }
   .contact-form-fields input, .contact-form-fields select, .contact-form-fields textarea { scroll-margin-bottom: 20px; }
+}
+
+/* Atlantio-inspired cinematic services entry, adapted to HAIPAC's real journeys. */
+.atl-services-page { background: #fff; }
+.atl-services-page .site-header { position: absolute; z-index: 20; top: 15px; left: 50%; width: min(1320px, calc(100% - 32px)); transform: translateX(-50%); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; color: #fff; background: rgba(14,17,18,.68); backdrop-filter: blur(16px); }
+.atl-services-page .header-inner { width: calc(100% - 44px); min-height: 74px; }
+.atl-services-page .brand-mark { background: var(--coral); }
+.atl-services-page .brand-copy strong, .atl-services-page .primary-nav a { color: #fff; }
+.atl-services-page .brand-copy span { color: rgba(255,255,255,.58); }
+.atl-services-page .primary-nav a:hover { color: #ff9b8a; }
+.atl-services-page .header-account { border-radius: 999px; }
+.service-template-hero { position: relative; display: flex; min-height: min(850px, 94svh); align-items: center; overflow: hidden; margin: 8px auto 0; width: min(1440px, calc(100% - 16px)); border-radius: 26px; color: #fff; background: #111416; isolation: isolate; }
+.service-template-cover { position: absolute; z-index: -2; inset: 0; margin: 0; }
+.service-template-cover::after { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg, rgba(7,10,12,.91) 0%, rgba(7,10,12,.74) 47%, rgba(7,10,12,.34) 100%), linear-gradient(0deg, rgba(7,10,12,.65), transparent 40%); }
+.service-template-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 56%; animation: service-cover-arrive 1.1s cubic-bezier(.2,.7,.2,1) both; }
+.service-template-cover figcaption { position: absolute; z-index: 1; right: 25px; bottom: 22px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: rgba(255,255,255,.84); background: rgba(12,14,15,.55); font-size: 10px; backdrop-filter: blur(8px); }
+.service-template-content { position: relative; width: min(1280px, calc(100% - 76px)); padding-block: 165px 110px; }
+.service-template-eyebrow { display: inline-flex; align-items: center; gap: 10px; color: rgba(255,255,255,.74); font-size: 12px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; }
+.service-template-eyebrow::before { width: 8px; height: 8px; border-radius: 50%; content: ""; background: var(--coral); box-shadow: 0 0 0 5px rgba(241,83,79,.16); }
+.service-template-content h1 { max-width: 960px; margin: 20px 0 26px; color: #fff; font: 400 clamp(56px, 8.5vw, 112px)/.92 "Space Grotesk", sans-serif; letter-spacing: -.075em; text-wrap: balance; animation: service-title-arrive .9s .1s cubic-bezier(.2,.7,.2,1) both; }
+.service-template-links { display: flex; flex-wrap: wrap; gap: 13px 26px; align-items: center; }
+.service-template-links a { display: inline-flex; min-height: 44px; align-items: center; gap: 10px; color: #fff; font-size: 13px; font-weight: 650; text-decoration: none; transition: color .2s ease, transform .2s ease; }
+.service-template-links a:first-child { padding: 0 19px; border-radius: 999px; color: #fff; background: var(--coral); }
+.service-template-links a:hover { color: #ffb0a5; transform: translateY(-2px); }
+.service-template-links a:first-child:hover { color: #fff; background: #db4844; }
+.service-template-bottom { position: absolute; right: 0; bottom: 39px; left: 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; color: rgba(255,255,255,.76); font-size: 12px; }
+.service-template-bottom a { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .11em; text-decoration: none; }
+.service-template-bottom b { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: var(--coral); font-size: 18px; font-weight: 400; transition: transform .22s ease; }
+.service-template-bottom a:hover b { transform: translateY(4px); }
+@keyframes service-cover-arrive { from { opacity: .55; transform: scale(1.035); } to { opacity: 1; transform: scale(1); } }
+@keyframes service-title-arrive { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 1024px) {
+  .atl-services-page .site-header { top: 10px; width: calc(100% - 20px); }
+  .atl-services-page .header-inner { width: calc(100% - 28px); }
+  .service-template-hero { min-height: 86svh; width: calc(100% - 12px); border-radius: 20px; }
+  .service-template-content { width: calc(100% - 42px); padding-top: 150px; }
+  .service-template-content h1 { font-size: clamp(51px, 10vw, 86px); }
+  .atl-services-page .site-header .primary-nav { border-radius: 0 0 16px 16px; }
+  .atl-services-page .site-header .primary-nav a { color: #292827; }
+}
+@media (max-width: 560px) {
+  .atl-services-page .header-inner { min-height: 66px; }
+  .service-template-hero { min-height: 82svh; }
+  .service-template-content { width: calc(100% - 38px); padding-block: 145px 105px; }
+  .service-template-content h1 { margin: 19px 0 22px; font-size: clamp(45px, 13vw, 68px); }
+  .service-template-bottom { bottom: 23px; font-size: 10px; }
+  .service-template-bottom b { width: 34px; height: 34px; }
+  .service-template-cover figcaption { right: 12px; bottom: 68px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .service-template-cover img, .service-template-content h1 { animation: none !important; }
+  .service-template-links a, .service-template-bottom b { transition: none !important; }
 }
