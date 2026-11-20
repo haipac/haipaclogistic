@@ -595,3 +595,39 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .service-template-cover img, .service-template-content h1 { animation: none !important; }
   .service-template-links a, .service-template-bottom b { transition: none !important; }
 }
+
+/* Compact editorial rows mirror Atlantio's service rhythm while keeping HAIPAC copy factual. */
+.atl-services-page .public-features { padding-block: clamp(68px, 8vw, 108px); background: #fff; }
+.atl-services-page .public-feature-list { gap: 0; }
+.atl-services-page .public-feature,
+.atl-services-page .public-feature.public-feature-reverse { grid-template-columns: minmax(170px, .62fr) minmax(0, 1.38fr); gap: clamp(24px, 4.2vw, 58px); padding-block: 25px; border-top: 1px solid #e7e5e2; }
+.atl-services-page .public-feature:last-child { border-bottom: 1px solid #e7e5e2; }
+.atl-services-page .public-feature-reverse .public-feature-media { order: 0; }
+.atl-services-page .public-feature-media { aspect-ratio: 1.6; border-radius: 15px; }
+.atl-services-page .public-feature-media figcaption { right: 8px; bottom: 8px; padding: 5px 8px; font-size: 9px; }
+.atl-services-page .public-feature-copy { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); gap: clamp(20px, 3vw, 42px); align-items: center; }
+.atl-services-page .public-feature-heading .section-kicker { display: block; margin-bottom: 12px; font-size: 10px; }
+.atl-services-page .public-feature-copy h2 { margin: 0; font: 500 clamp(20px, 2.2vw, 27px)/1.14 "Space Grotesk", sans-serif; letter-spacing: -.045em; }
+.atl-services-page .public-feature-detail p { margin: 0 0 12px; color: var(--page-muted); font-size: 14px; line-height: 1.65; }
+.atl-services-page .public-feature-detail .text-link { font-size: 12px; }
+.atl-services-page .public-feature:hover .public-feature-media img { transform: scale(1.045); }
+@media (max-width: 1024px) {
+  .atl-services-page .public-feature,
+  .atl-services-page .public-feature.public-feature-reverse { grid-template-columns: minmax(145px, .55fr) minmax(0, 1.45fr); gap: 24px; }
+  .atl-services-page .public-feature-copy { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 18px; }
+  .atl-services-page .public-feature-copy h2 { font-size: clamp(19px, 2.5vw, 24px); }
+  .atl-services-page .public-feature-detail p { font-size: 13px; }
+}
+@media (max-width: 767px) {
+  .atl-services-page .public-features { padding-block: 60px; }
+  .atl-services-page .public-feature,
+  .atl-services-page .public-feature.public-feature-reverse { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-block: 23px; }
+  .atl-services-page .public-feature-media { aspect-ratio: 1.7; }
+  .atl-services-page .public-feature-copy { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .atl-services-page .public-feature-heading .section-kicker { margin-bottom: 8px; }
+  .atl-services-page .public-feature-copy h2 { max-width: 26ch; font-size: clamp(23px, 6vw, 28px); }
+  .atl-services-page .public-feature-detail p { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atl-services-page .public-feature:hover .public-feature-media img { transform: none; }
+}

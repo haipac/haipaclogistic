@@ -318,3 +318,10 @@ Tant que ces éléments ne sont pas approuvés, le site peut rester une bêta d�
 - La copie indique que les informations apparaîtront lorsqu’elles seront enregistrées et publiées, et que les opérations de transport ne sont pas encore ouvertes. Aucun comportement backend ni donnée n’a été modifié.
 - Le dashboard `/admin/` comporte déjà les formulaires de configuration métier listés ci-dessus : barème complet et tranches sans plafond, communes/origine, Conditions/Confidentialité, conservation, opérations et paiements. Les valeurs fournisseur et secrets techniques restent dans les paramètres de déploiement et Secret Manager.
 - PR #75 fusionnée par squash au commit `686d18ddf7ee7c4660d99b79df0c8b012978d6c0`; CI `44749735405` verte et workflow bêta `44749927909` réussi. L’accueil et `/services/` répondent 200 avec la nouvelle mention bêta sur `www.haipaclogistics.com` et `haipac-7e19d.web.app`. Aucun changement aux données Firebase métier, secrets, règles d’ouverture ou DNS.
+
+### Rapprocher les rangées de services du modèle ATLANTIO — 20 novembre 2026
+
+- La comparaison visuelle directe sur `/services/` montre que le modèle ATLANTIO place chaque service en rangée compacte (vignette, titre, descriptif, action), alors que HAIPAC utilisait des panneaux image/texte très larges.
+- Le frontend HAIPAC adopte maintenant une grille éditoriale compacte sur desktop et tablette, tout en gardant les images générées signalées comme fictives et les textes HAIPAC exacts. Sous 768 px, les rangées s’empilent avec une image panoramique et du texte lisible.
+- Les liens et leur destination restent inchangés. Le script de révélation au défilement continue de cibler les images et les textes; la préférence de réduction de mouvement demeure prise en charge.
+- Changements préparés dans `site/services/index.html` et `site/assets/css/public-pages.css`; en attente de validation CI, fusion et vérification publique après déploiement.
