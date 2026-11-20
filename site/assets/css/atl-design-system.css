@@ -380,6 +380,7 @@ html[data-page="home"] .visual-caption { right: 0; bottom: 3px; color: rgba(255,
 @keyframes faq-answer { from { opacity: .35; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .motion-ready [data-reveal] { opacity: 0; transform: translateY(32px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
 .motion-ready [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
+.motion-ready [data-reveal]:focus-within { opacity: 1; transform: none; }
 .motion-ready [data-reveal="image"] { transform: scale(.9); transform-origin: center; }
 .motion-ready [data-reveal="image"].is-visible { transform: scale(1); }
 .service-row-media img, .faq-visual img { transition-duration: .8s; }

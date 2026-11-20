@@ -119,15 +119,19 @@ if (contactMailForm) {
 }
 
 const revealTargets = document.querySelectorAll(
-  ".trust-item, .section-heading, .service-card, .service-row-media, .service-capability-card, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content, .capability-explorer, .capability-panel, .guide-card, .blog-card, .journal-filters > *, .journal-card, .public-hero-copy, .public-hero-media, .public-intro-grid > *, .public-feature-copy, .public-feature-media, .public-step-grid li, .public-faq-grid > *, .public-cta-inner > *, .about-hero > *, .about-network-visual, .team-hero > *, .team-role-card, .team-responsibility-grid > *, .values-grid article, .about-commitment-copy > *, .commitment-list li, .readiness-grid article, .pricing-hero > *, .pricing-factor-grid article, .pricing-notice, .weight-rule-copy > *, .weight-rule-media, .weight-equation > *, .pricing-publication-list article, .contact-hero > *, .contact-grid > *, .contact-form-layout > *, .contact-topic-grid > *, .contact-note p, .guides-hero > *, .guide-article > *, .article-heading > *, .article-cover, .article-layout > *, .article-related > *"
+  ".hero-transport, .hero-visual, .trust-item, .section-heading, .service-card, .service-row-media, .service-capability-card, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content, .capability-explorer, .capability-panel, .guide-card, .blog-card, .journal-filters > *, .journal-card, .public-hero-copy, .public-hero-media, .public-intro-grid > *, .public-feature-copy, .public-feature-media, .public-step-grid > li, .public-faq-grid > *, .public-cta-inner > *, .about-hero > *, .about-network-visual, .team-hero > *, .team-role-card, .team-responsibility-grid > *, .values-grid article, .about-commitment-copy > *, .commitment-list li, .readiness-grid article, .pricing-hero > *, .pricing-factor-grid article, .pricing-notice, .weight-rule-copy > *, .weight-rule-media, .weight-equation > *, .pricing-publication-list article, .contact-hero > *, .contact-grid > *, .contact-form-layout > *, .contact-topic-grid > *, .contact-note p, .guides-hero > *, .guide-article > *, .article-heading > *, .article-cover, .article-layout > *, .article-related > *, .service-template-eyebrow, .service-template-content h1, .service-template-links > *, .service-template-bottom > *, .site-footer .footer-columns > *"
 );
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (revealTargets.length && !reduceMotion && "IntersectionObserver" in window) {
   document.documentElement.classList.add("motion-ready");
-  revealTargets.forEach((element, index) => {
+  const siblingOrder = new Map();
+  revealTargets.forEach((element) => {
     element.dataset.reveal = element.matches(".faq-visual, .service-row-media, .public-hero-media, .public-feature-media, .about-hero-media, .about-network-visual, .team-orbit, .about-commitment-media, .weight-rule-media, .contact-visual") ? "image" : "text";
-    element.style.transitionDelay = `${180 + Math.min(index % 4, 3) * 75}ms`;
+    const parent = element.parentElement;
+    const order = siblingOrder.get(parent) || 0;
+    siblingOrder.set(parent, order + 1);
+    element.style.transitionDelay = `${80 + Math.min(order, 4) * 75}ms`;
   });
 
   const observer = new IntersectionObserver((entries, currentObserver) => {
