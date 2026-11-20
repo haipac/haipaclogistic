@@ -297,3 +297,10 @@ Tant que ces éléments ne sont pas approuvés, le site peut rester une bêta d�
 - Les révélations au défilement couvrent maintenant chaque bloc de premier niveau du corps d’un article, en plus du titre, de l’image de couverture, du sommaire et du conteneur. Les blocs apparaissent progressivement selon leur position; le contenu reste lisible au clavier et le mouvement respecte `prefers-reduced-motion`.
 - Les URL de `site-ui.js` passent à `haipac-atl-20261120-7` sur les pages qui utilisent le script afin d’éviter un ancien cache navigateur.
 - La PR #71 est fusionnée au commit `65fa5b3b3d69628fb26c7b68dcf0f86a7400e10c`. Validation CI `44743975556` et publication bêta `44744201099` réussies. Les routes d’accueil, du Journal et des trois articles répondent 200 sur `www.haipaclogistics.com` et `haipac-7e19d.web.app`; le nouvel asset JS répond 200 sur les deux origines. Cette itération ne complète pas à elle seule la comparaison visuelle de toutes les pages avec ATLANTIO.
+
+### Affichage public du barème administré — en cours, 20 novembre 2026
+
+- Constat confirmé à la lecture du code : `/admin/` permet d’activer un barème versionné, mais `/tarifs/` affiche encore en dur le message « Les tarifs ne sont pas encore publiés » et n’interroge aucune API publique de barème.
+- La correction en préparation ajoute `GET /api/v1/rates`, qui ne renvoie qu’un barème explicitement actif, valide et dans sa période d’application, plus les communes déjà configurées comme actives. Les champs d’audit et l’origine d’expédition ne sont pas exposés.
+- La page Tarifs doit afficher les tranches, formules HTG par zone, dates de validité et couverture quand l’API confirme la publication. Sans barème valide ou si l’API échoue, elle garde son état statique sans tarif. Aucun prix, commune ou donnée Firebase n’est ajouté.
+- État : implémentation locale en préparation; validation et publication bêta à confirmer.
