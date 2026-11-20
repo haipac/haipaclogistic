@@ -17,7 +17,8 @@ export const RateTierSchema = z.discriminatedUnion("method", [
   }).strict(),
 ]);
 
-const ZoneTiersSchema = z.array(RateTierSchema).min(1).max(12);
+export const MAX_RATE_TIERS_PER_ZONE = 500;
+const ZoneTiersSchema = z.array(RateTierSchema).min(1).max(MAX_RATE_TIERS_PER_ZONE);
 const ZoneTableSchema = z.object({
   local: ZoneTiersSchema,
   regional: ZoneTiersSchema,

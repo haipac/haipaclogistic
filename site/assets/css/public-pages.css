@@ -153,6 +153,28 @@
 .public-step-grid li > span { color: var(--coral); font: 500 13px "Space Grotesk", sans-serif; }
 .public-step-grid h3 { margin: 45px 0 8px; font: 500 26px "Space Grotesk", sans-serif; letter-spacing: -.04em; }
 .public-step-grid p { margin: 0; color: var(--page-muted); font-size: 13px; line-height: 1.7; }
+.service-capabilities { overflow: hidden; background: #eeece9; }
+.service-capabilities-heading { align-items: end; }
+.service-capabilities-heading > p { max-width: 350px; }
+.service-capability-grid { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 38px; }
+.service-capability-grid::before { position: absolute; z-index: 0; top: 29px; right: 8%; left: 8%; height: 1px; content: ""; background: #d7d2ce; }
+.service-capability-card { position: relative; z-index: 1; display: flex; min-height: 310px; flex-direction: column; align-items: flex-start; padding: 21px 20px 20px; overflow: hidden; border: 1px solid #dedbd8; color: var(--page-ink); background: #faf9f7; text-decoration: none; transition: transform .35s cubic-bezier(.2,.7,.2,1), border-color .25s, box-shadow .35s; }
+.service-capability-card::after { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; content: ""; background: var(--coral); transform: scaleX(0); transform-origin: left; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+.service-capability-card:hover, .service-capability-card:focus-visible { z-index: 2; transform: translateY(-7px); border-color: #c8c1bc; box-shadow: 0 20px 44px rgba(26,24,23,.09); outline: none; }
+.service-capability-card:hover::after, .service-capability-card:focus-visible::after { transform: scaleX(1); }
+.service-capability-index { color: #77736f; font-size: 9px; font-weight: 700; letter-spacing: .1em; }
+.service-capability-icon { display: grid; width: 42px; height: 42px; place-items: center; margin: 25px 0 18px; border: 1px solid #dedbd8; border-radius: 50%; color: var(--coral); background: #fff; font: 400 18px "Space Grotesk", sans-serif; transition: color .25s, background .25s, transform .4s cubic-bezier(.2,.7,.2,1); }
+.service-capability-card:hover .service-capability-icon, .service-capability-card:focus-visible .service-capability-icon { color: #fff; background: var(--coral); transform: rotate(-8deg) scale(1.06); }
+.service-capability-card h3 { margin: 0 0 9px; font: 500 clamp(19px, 2vw, 24px)/1.12 "Space Grotesk", sans-serif; letter-spacing: -.045em; }
+.service-capability-card p { margin: 0; color: var(--page-muted); font-size: 12px; line-height: 1.7; }
+.service-capability-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: auto; padding-top: 23px; color: #b83b35; font-size: 10px; font-weight: 700; }
+.service-capability-link b { font-size: 14px; transition: transform .22s; }
+.service-capability-card:hover .service-capability-link b, .service-capability-card:focus-visible .service-capability-link b { transform: translate(3px, -3px); }
+.service-capability-primary { color: #fff; border-color: #191b1d; background: #191b1d; }
+.service-capability-primary .service-capability-index, .service-capability-primary p { color: rgba(255,255,255,.68); }
+.service-capability-primary .service-capability-icon { border-color: rgba(255,255,255,.23); color: #ff9b8a; background: rgba(255,255,255,.07); }
+.service-capability-primary:hover .service-capability-icon, .service-capability-primary:focus-visible .service-capability-icon { color: #191b1d; background: #ff9b8a; }
+.service-capability-pending .service-capability-link { color: #77736f; }
 .public-faq-grid { display: grid; grid-template-columns: .7fr 1.3fr; gap: clamp(38px, 9vw, 140px); align-items: start; }
 .public-faq-grid > div:first-child h2 { margin: 16px 0 26px; font: 400 clamp(36px, 5vw, 58px)/1.05 "Space Grotesk", sans-serif; letter-spacing: -.065em; }
 .public-faq .faq-list { margin-top: 0; }
@@ -388,6 +410,9 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .services-faq-layout .faq-visual, .services-faq-layout .faq-visual img { min-height: 0; }
   .services-faq-layout .faq-visual img { aspect-ratio: 1.2; }
   .public-feature, .public-feature-reverse { grid-template-columns: 1fr; gap: 25px; }
+  .service-capability-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .service-capability-grid::before { display: none; }
+  .service-capability-card { min-height: 275px; }
   .public-feature-reverse .public-feature-media { order: initial; }
   .public-step-grid, .values-grid, .pricing-factor-grid, .readiness-grid, .contact-topic-grid { grid-template-columns: 1fr; }
   .public-step-grid li, .values-grid article, .pricing-factor-grid article { min-height: 0; }
@@ -436,11 +461,13 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .article-toc { grid-template-columns: 1fr; }
   .article-meta { gap: 9px; }
   .article-meta span + span { padding-left: 0; border: 0; }
+  .service-capability-grid { grid-template-columns: 1fr; }
+  .service-capability-card { min-height: 245px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .services-marquee-track { animation: none; }
-  .capability-tab, .capability-panel-copy, .capability-panel figure img, .guide-card, .guide-card-link b, .journal-card, .journal-image img, .public-hero-media img, .about-hero-media img, .about-network-visual, .contact-visual img, .public-feature-media img, .about-commitment-media img, .weight-rule-media img, .readiness-grid article, .contact-topic-grid > a, .team-role-card, .team-orbit, .journal-filters button, .blog-card, .journal-empty, .article-cover img, .article-back, .article-toc a { animation: none !important; transition: none !important; }
+  .capability-tab, .capability-panel-copy, .capability-panel figure img, .guide-card, .guide-card-link b, .journal-card, .journal-image img, .public-hero-media img, .about-hero-media img, .about-network-visual, .contact-visual img, .public-feature-media img, .about-commitment-media img, .weight-rule-media img, .readiness-grid article, .contact-topic-grid > a, .service-capability-card, .service-capability-card::after, .service-capability-icon, .service-capability-link b, .team-role-card, .team-orbit, .journal-filters button, .blog-card, .journal-empty, .article-cover img, .article-back, .article-toc a { animation: none !important; transition: none !important; }
   .about-network-visual .network-routes path, .about-network-visual .network-nodes circle { animation: none !important; stroke-dashoffset: 0; }
   .contact-form-fields input, .contact-form-fields select, .contact-form-fields textarea { scroll-margin-bottom: 20px; }
 }

@@ -92,6 +92,28 @@ test("accepts Firestore activation metadata when validating the active card", ()
   assert.equal(RateCardSchema.safeParse(storedCard).success, true);
 });
 
+test("supports a complete tariff with more than twelve bands above 100 kg", () => {
+  const tiers: RateCard["zones"]["local"] = Array.from({ length: 12 }, (_, index) => ({
+    minBillableKg: index * 10 + 1,
+    maxBillableKg: (index + 1) * 10,
+    method: "per_kg" as const,
+    pricePerKgHtg: 10,
+  }));
+  tiers.push({ minBillableKg: 121, maxBillableKg: null, method: "per_kg", pricePerKgHtg: 10 });
+  const rateCard = structuredClone(fixtureRateCard);
+  rateCard.maxAutoQuoteKg = 150;
+  rateCard.zones = { local: tiers, regional: tiers, national: tiers };
+
+  assert.equal(RateCardSchema.safeParse(rateCard).success, true);
+  assert.equal(quoteParcels(rateCard, [{
+    packageRef: "heavy-synthetic",
+    lengthCm: 10,
+    widthCm: 10,
+    heightCm: 10,
+    realWeightKg: 150,
+  }], "local").totalHtg, 1500);
+});
+
 test("requires a manual quote above the configured automatic weight limit", () => {
   assert.throws(
     () => quoteParcels(fixtureRateCard, [{

@@ -536,6 +536,7 @@ function initAdmin() {
   let activeRateVersion = null;
   let rateDraftDirty = false;
   const rateZones = ["local", "regional", "national"];
+  const maxRateTiersPerZone = 500;
   const rateZoneNames = { local: "locale", regional: "régionale", national: "nationale" };
   const emptyRateDraft = { version: "", status: "draft", currency: "HTG", tierBasis: "rounded_billable_kg", volumetricDivisor: 6000, minimumBillableKg: 1, maxAutoQuoteKg: 100, zones: { local: [], regional: [], national: [] } };
   const envLabels = {
@@ -588,18 +589,18 @@ function initAdmin() {
       const tiers = Array.isArray(card.zones?.[zone]) ? card.zones[zone] : [];
       const list = element(`rate-tiers-${zone}`);
       list.innerHTML = tiers.length
-        ? tiers.slice(0, 12).map((tier, index) => renderRateTier(zone, tier, index)).join("")
+        ? tiers.slice(0, maxRateTiersPerZone).map((tier, index) => renderRateTier(zone, tier, index)).join("")
         : `<p class="rate-zone-empty">Ajoutez au moins une tranche pour compléter cette zone.</p>`;
-      element("admin-rates").querySelector(`[data-add-rate-tier="${zone}"]`).disabled = tiers.length >= 12;
+      element("admin-rates").querySelector(`[data-add-rate-tier="${zone}"]`).disabled = tiers.length >= maxRateTiersPerZone;
     }
   }
   function addRateTier(zone, tier = {}) {
     const list = element(`rate-tiers-${zone}`);
     const count = list.querySelectorAll("[data-rate-tier]").length;
-    if (count >= 12) return setRateDraftStatus("Une zone peut contenir au maximum 12 tranches.", "is-error");
+    if (count >= maxRateTiersPerZone) return setRateDraftStatus(`Une zone peut contenir au maximum ${maxRateTiersPerZone} tranches.`, "is-error");
     list.querySelector(".rate-zone-empty")?.remove();
     list.insertAdjacentHTML("beforeend", renderRateTier(zone, tier, count));
-    element("admin-rates").querySelector(`[data-add-rate-tier="${zone}"]`).disabled = count + 1 >= 12;
+    element("admin-rates").querySelector(`[data-add-rate-tier="${zone}"]`).disabled = count + 1 >= maxRateTiersPerZone;
     list.querySelector("[data-rate-tier]:last-child [data-rate-min]")?.focus();
     markRateDraftDirty();
   }
@@ -656,8 +657,8 @@ function initAdmin() {
         setRateDraftStatus(`Ajoutez au moins une tranche dans la zone ${rateZoneNames[zone]}.`, "is-error");
         return null;
       }
-      if (rows.length > 12) {
-        setRateDraftStatus(`La zone ${rateZoneNames[zone]} dépasse la limite de 12 tranches.`, "is-error");
+      if (rows.length > maxRateTiersPerZone) {
+        setRateDraftStatus(`La zone ${rateZoneNames[zone]} dépasse la limite de ${maxRateTiersPerZone} tranches.`, "is-error");
         return null;
       }
       for (const [index, row] of rows.entries()) {
