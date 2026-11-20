@@ -282,4 +282,4 @@ Tant que ces éléments ne sont pas approuvés, le site peut rester une bêta d�
 - Ajout d’une page publique `/suivi/` pour accéder directement à la recherche HPL, avec explication du format, limites de confidentialité, liens d’aide et CTA contact.
 - Le formulaire réutilise la route backend déjà existante. La recherche continue d’afficher uniquement les événements publics; aucun suivi de production n’a été modifié ou créé.
 - Le lien Suivi est ajouté à la navigation principale des pages publiques; les scripts statiques ajoutent `/suivi/` aux routes requises.
-- Validation locale : 20 routes requises, 27 documents HTML, liens/ressources, compilation Functions et 30 tests passent. La publication du nouveau parcours attend sa PR et son déploiement bêta.
+- Validation locale : 20 routes requises, 27 documents HTML, liens/ressources, compilation Functions et 30 tests passent. La PR #64 est fusionnée et le déploiement bêta `44737337410` a publié le commit `6193bc020e498d040a4e37460e11a0f7be97a3cc`. `/suivi/`, les assets actualisés, `/`, `/services/` et `/api/v1/communes` répondent 200 sur le domaine public; la navigation d’accueil contient le lien Suivi.
