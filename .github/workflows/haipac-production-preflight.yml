@@ -72,10 +72,21 @@ jobs:
         run: |
           set -uo pipefail
           repository="$(gcloud artifacts repositories describe gcf-artifacts --project=haipac-7e19d --location=us-east4 --format=json 2>/dev/null || true)"
-          if [[ -n "$repository" ]] && printf '%s' "$repository" | jq -e '.labels["firebase-functions-cleanup-opted-out"] == "true" or ((.cleanupPolicies // {}) | length > 0)' >/dev/null; then
-            echo '| `gcf-artifacts` cleanup | configured |' | tee -a "$GITHUB_STEP_SUMMARY"
-          else
+          if [[ -z "$repository" ]]; then
             echo '| `gcf-artifacts` cleanup | missing or not readable |' | tee -a "$GITHUB_STEP_SUMMARY"
+          elif printf '%s' "$repository" | jq -e '.labels["firebase-functions-cleanup-opted-out"] == "true"' >/dev/null; then
+            echo '| `gcf-artifacts` cleanup | explicit opt-out; one-day retention not configured |' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            cleanup_dry_run="$(printf '%s' "$repository" | jq -r '(.cleanupPolicyDryRun // false) | tostring')"
+            if printf '%s' "$repository" | jq -e '[.cleanupPolicies[]? | select(.action == "DELETE" and .condition.olderThan == "86400s")] | length > 0' >/dev/null; then
+              if [[ "$cleanup_dry_run" == "true" ]]; then
+                echo '| `gcf-artifacts` cleanup | one-day delete policy present, but dry-run only |' | tee -a "$GITHUB_STEP_SUMMARY"
+              else
+                echo '| `gcf-artifacts` cleanup | active delete policy for images older than one day |' | tee -a "$GITHUB_STEP_SUMMARY"
+              fi
+            else
+              echo "| \`gcf-artifacts\` cleanup | policy present; active one-day delete not confirmed (dry-run=$cleanup_dry_run) |" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
           fi
       - name: Check production variables without printing their values
         shell: bash
