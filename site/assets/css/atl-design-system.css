@@ -1396,6 +1396,9 @@ html[data-page="home"] .hero-tab-panel a:hover { color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   html[data-page="home"] .hero-tab-panel { animation: none; }
 }
+@media (min-width: 1101px) {
+  html[data-page="home"] .hero-transport { top: calc(100% + clamp(8px, 1.5vh, 16px)); }
+}
 
 
 /* Generated editorial visuals: transparently labeled as fictional illustrations. */
