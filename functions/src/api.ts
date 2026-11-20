@@ -3,6 +3,7 @@ import * as accountProfile from "./routes/v1/account/profile/route";
 import * as accountAddresses from "./routes/v1/account/addresses/route";
 import * as claims from "./routes/v1/claims/route";
 import * as communes from "./routes/v1/communes/route";
+import * as publicRates from "./routes/v1/rates/route";
 import * as legalContent from "./routes/v1/legal-content/[documentId]/route";
 import * as quotes from "./routes/v1/quotes/route";
 import * as tracking from "./routes/v1/tracking/[trackingNumber]/route";
@@ -42,6 +43,7 @@ const routes: Route[] = [
   { method: "POST", pattern: /^\/v1\/account\/addresses$/, handle: (request) => accountAddresses.POST(request) },
   { method: "POST", pattern: /^\/v1\/claims$/, handle: (request) => claims.POST(request) },
   { method: "GET", pattern: /^\/v1\/communes$/, handle: () => communes.GET() },
+  { method: "GET", pattern: /^\/v1\/rates$/, handle: () => publicRates.GET() },
   {
     method: "GET",
     pattern: /^\/v1\/legal-content\/([^/]+)$/,
