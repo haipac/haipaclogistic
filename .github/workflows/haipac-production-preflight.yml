@@ -187,7 +187,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          functions="$(gcloud functions list --gen2 --regions=us-east4 --project=haipac-7e19d --format=json 2>/dev/null || true)"
+          functions="$(gcloud functions list --v2 --regions=us-east4 --project=haipac-7e19d --format=json 2>/dev/null || true)"
           if [[ -z "$functions" ]] || ! printf '%s' "$functions" | jq -e 'type == "array"' >/dev/null; then
             echo '| Cloud Functions | deployment metadata unavailable |' | tee -a "$GITHUB_STEP_SUMMARY"
           else

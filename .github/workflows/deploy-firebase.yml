@@ -227,7 +227,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          functions="$(gcloud functions list --gen2 --regions=us-east4 --project=haipac-7e19d --format=json)"
+          functions="$(gcloud functions list --v2 --regions=us-east4 --project=haipac-7e19d --format=json)"
           api_state="$(printf '%s' "$functions" | jq -r '[.[] | select((.name | split("/")[-1]) == "api") | .state][0] // "MISSING"')"
           email_state="$(printf '%s' "$functions" | jq -r '[.[] | select((.name | split("/")[-1]) == "processHaipacEmailOutbox") | .state][0] // "MISSING"')"
           if [[ "$api_state" != "ACTIVE" || "$email_state" != "ACTIVE" ]]; then
