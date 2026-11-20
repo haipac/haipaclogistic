@@ -22,6 +22,35 @@ menu?.addEventListener("click", (event) => {
   if (event.target.closest("a")) setMenuOpen(false);
 });
 
+const heroTabs = [...document.querySelectorAll('.hero-tabs [role="tab"]')];
+if (heroTabs.length) {
+  const selectHeroTab = (tab, { focus = false } = {}) => {
+    heroTabs.forEach((candidate) => {
+      const selected = candidate === tab;
+      candidate.setAttribute("aria-selected", String(selected));
+      candidate.tabIndex = selected ? 0 : -1;
+      candidate.classList.toggle("transport-icon-active", selected);
+      const panel = document.getElementById(candidate.getAttribute("aria-controls"));
+      if (panel) panel.hidden = !selected;
+    });
+    if (focus) tab.focus();
+  };
+
+  heroTabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectHeroTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      let nextIndex = index;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (index + 1) % heroTabs.length;
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (index - 1 + heroTabs.length) % heroTabs.length;
+      else if (event.key === "Home") nextIndex = 0;
+      else if (event.key === "End") nextIndex = heroTabs.length - 1;
+      else return;
+      event.preventDefault();
+      selectHeroTab(heroTabs[nextIndex], { focus: true });
+    });
+  });
+}
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && header?.dataset.menuOpen === "true") {
     setMenuOpen(false, { returnFocus: true });
