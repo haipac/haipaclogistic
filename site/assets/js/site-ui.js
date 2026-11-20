@@ -22,39 +22,6 @@ menu?.addEventListener("click", (event) => {
   if (event.target.closest("a")) setMenuOpen(false);
 });
 
-const capabilityExplorer = document.querySelector("[data-capability-explorer]");
-if (capabilityExplorer) {
-  const tabs = [...capabilityExplorer.querySelectorAll("[data-capability-tab]")];
-  const panels = [...capabilityExplorer.querySelectorAll("[data-capability-panel]")];
-  const activateCapability = (activeTab, { moveFocus = false } = {}) => {
-    const selected = activeTab.dataset.capabilityTab;
-    tabs.forEach((tab) => {
-      const isActive = tab === activeTab;
-      tab.setAttribute("aria-selected", String(isActive));
-      tab.tabIndex = isActive ? 0 : -1;
-      if (isActive && moveFocus) tab.focus();
-    });
-    panels.forEach((panel) => {
-      const isActive = panel.dataset.capabilityPanel === selected;
-      panel.hidden = !isActive;
-      panel.toggleAttribute("data-active", isActive);
-    });
-  };
-
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => activateCapability(tab));
-    tab.addEventListener("keydown", (event) => {
-      const nextIndex = event.key === "ArrowRight" ? (index + 1) % tabs.length
-        : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length
-          : event.key === "Home" ? 0
-            : event.key === "End" ? tabs.length - 1 : -1;
-      if (nextIndex < 0) return;
-      event.preventDefault();
-      activateCapability(tabs[nextIndex], { moveFocus: true });
-    });
-  });
-}
-
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && header?.dataset.menuOpen === "true") {
     setMenuOpen(false, { returnFocus: true });

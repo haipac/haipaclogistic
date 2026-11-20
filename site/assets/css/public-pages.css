@@ -6,18 +6,27 @@
 .capabilities-copy h2 { margin: 20px 0 18px; font-size: clamp(40px, 5.5vw, 72px); font-weight: 400; line-height: .99; letter-spacing: -.065em; }
 .capabilities-copy p { max-width: 430px; margin: 0 0 26px; color: rgba(255,255,255,.7); line-height: 1.75; }
 .capability-explorer { min-width: 0; }
-.capability-tabs { display: flex; gap: 8px; padding-bottom: 17px; border-bottom: 1px solid rgba(255,255,255,.2); }
-.capability-tab { display: inline-flex; min-height: 42px; align-items: center; gap: 10px; padding: 0 13px; border: 1px solid transparent; border-radius: 999px; color: rgba(255,255,255,.68); background: transparent; cursor: pointer; font-size: 12px; transition: color .25s, background .25s, border-color .25s, transform .25s; }
-.capability-tab span { color: #ff8067; font: 500 11px "Space Grotesk", sans-serif; }
-.capability-tab:hover { color: #fff; transform: translateY(-2px); }
-.capability-tab[aria-selected="true"] { border-color: rgba(255,255,255,.18); color: #fff; background: rgba(255,255,255,.09); }
-.capability-tab:focus-visible { outline: 2px solid #ff8067; outline-offset: 3px; }
-.capability-panel { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: clamp(20px, 3vw, 38px); align-items: center; padding-top: 25px; }
-.capability-panel[hidden] { display: none; }
-.capability-panel figure { position: relative; min-width: 0; height: clamp(215px, 27vw, 330px); margin: 0; overflow: hidden; border-radius: 5px; background: #28282a; }
-.capability-panel figure img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2,.7,.2,1); }
-.capability-panel[data-active] figure img { animation: capability-image-enter .55s cubic-bezier(.2,.7,.2,1) both; }
-.capability-panel figcaption { position: absolute; right: 10px; bottom: 10px; padding: 6px 9px; border-radius: 99px; color: #fff; background: rgba(20,20,21,.68); font-size: 9px; backdrop-filter: blur(8px); }
+.capability-accordion { border-top: 1px solid rgba(255,255,255,.2); }
+.capability-accordion-item { border-bottom: 1px solid rgba(255,255,255,.2); }
+.capability-accordion-item summary { display: grid; min-height: 82px; grid-template-columns: 42px minmax(0, 1fr) 38px; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.capability-accordion-item summary::-webkit-details-marker { display: none; }
+.capability-accordion-item summary:focus-visible { outline: 2px solid #ff8067; outline-offset: 4px; }
+.capability-accordion-number { color: #ff8067; font: 500 12px "Space Grotesk", sans-serif; }
+.capability-accordion-label { display: grid; gap: 5px; }
+.capability-accordion-label strong { color: #fff; font: 400 clamp(17px, 1.6vw, 22px)/1.2 "Space Grotesk", sans-serif; letter-spacing: -.035em; }
+.capability-accordion-label small { color: rgba(255,255,255,.58); font-size: 11px; line-height: 1.45; }
+.capability-accordion-toggle { position: relative; width: 34px; height: 34px; justify-self: end; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; transition: border-color .3s, background .3s, transform .45s cubic-bezier(.2,.7,.2,1); }
+.capability-accordion-toggle::before, .capability-accordion-toggle::after { position: absolute; top: 50%; left: 50%; width: 11px; height: 1px; content: ""; background: #fff; transform: translate(-50%, -50%); }
+.capability-accordion-toggle::after { transform: translate(-50%, -50%) rotate(90deg); transition: transform .3s; }
+.capability-accordion-item summary:hover .capability-accordion-toggle { border-color: #ff8067; background: rgba(255,128,103,.15); }
+.capability-accordion-item[open] .capability-accordion-toggle { border-color: #ff8067; background: #ff8067; }
+.capability-accordion-item[open] .capability-accordion-toggle::after { transform: translate(-50%, -50%) rotate(0); }
+.capability-accordion-item[open] .capability-accordion-body { animation: capability-copy-enter .42s cubic-bezier(.2,.7,.2,1) both; }
+.capability-accordion-body-inner { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: clamp(20px, 3vw, 38px); align-items: center; padding: 0 0 24px 54px; }
+.capability-accordion-body figure { position: relative; min-width: 0; height: clamp(190px, 22vw, 280px); margin: 0; overflow: hidden; border-radius: 5px; background: #28282a; }
+.capability-accordion-body figure img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.capability-accordion-item[open] figure img { animation: capability-image-enter .55s cubic-bezier(.2,.7,.2,1) both; }
+.capability-accordion-body figcaption { position: absolute; right: 10px; bottom: 10px; padding: 6px 9px; border-radius: 99px; color: #fff; background: rgba(20,20,21,.68); font-size: 9px; backdrop-filter: blur(8px); }
 .capability-panel-copy { padding: 5px 0; animation: capability-copy-enter .42s cubic-bezier(.2,.7,.2,1) both; }
 .capability-panel-copy .section-kicker { color: #ff9b8a; font-size: 9px; letter-spacing: .14em; }
 .capability-panel-copy h3 { margin: 14px 0 10px; color: #fff; font: 400 clamp(25px, 3vw, 37px)/1.08 "Space Grotesk", sans-serif; letter-spacing: -.055em; }
@@ -410,8 +419,8 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .team-responsibility-grid { grid-template-columns: 1fr; gap: 34px; }
   .pricing-hero { grid-template-columns: 1fr 1fr; gap: 32px; }
   .capabilities-layout { grid-template-columns: .8fr 1.2fr; gap: 40px; }
-  .capability-panel { grid-template-columns: 1fr; }
-  .capability-panel figure { height: clamp(230px, 42vw, 380px); }
+  .capability-accordion-body-inner { grid-template-columns: 1fr; gap: 20px; padding-left: 42px; }
+  .capability-accordion-body figure { height: clamp(230px, 42vw, 380px); }
   .capability-panel-copy { padding: 0 4px 7px; }
   .journal-grid { grid-template-columns: 1fr; }
   .journal-card { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
@@ -476,8 +485,10 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .guide-article { grid-template-columns: 1fr; gap: 18px; }
   .guide-article-index span { display: inline; margin-left: 8px; }
   .capabilities-layout { grid-template-columns: 1fr; gap: 35px; }
-  .capability-tabs { flex-wrap: wrap; gap: 5px; }
-  .capability-tab { min-height: 38px; padding-inline: 10px; font-size: 11px; }
+  .capability-accordion-item summary { min-height: 74px; grid-template-columns: 31px minmax(0, 1fr) 34px; gap: 10px; }
+  .capability-accordion-label strong { font-size: 17px; }
+  .capability-accordion-label small { font-size: 10px; }
+  .capability-accordion-body-inner { padding-left: 0; }
   .journal-card { grid-template-columns: 1fr; }
   .journal-image { height: 205px; min-height: 0; }
   .journal-card-copy { min-height: 215px; }
@@ -513,7 +524,7 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
 
 @media (prefers-reduced-motion: reduce) {
   .services-marquee-track { animation: none; }
-  .capability-tab, .capability-panel-copy, .capability-panel figure img, .guide-card, .guide-card-link b, .journal-card, .journal-image img, .public-hero-media img, .about-hero-media img, .about-network-visual, .contact-visual img, .public-feature-media img, .about-commitment-media img, .weight-rule-media img, .readiness-grid article, .contact-topic-grid > a, .service-capability-card, .service-capability-card::after, .service-capability-icon, .service-capability-link b, .team-role-card, .team-orbit, .journal-filters button, .blog-card, .journal-empty, .article-cover img, .article-back, .article-toc a { animation: none !important; transition: none !important; }
+  .capability-accordion-item summary, .capability-accordion-body, .capability-accordion-toggle, .capability-accordion-toggle::after, .capability-panel-copy, .capability-accordion-body figure img, .guide-card, .guide-card-link b, .journal-card, .journal-image img, .public-hero-media img, .about-hero-media img, .about-network-visual, .contact-visual img, .public-feature-media img, .about-commitment-media img, .weight-rule-media img, .readiness-grid article, .contact-topic-grid > a, .service-capability-card, .service-capability-card::after, .service-capability-icon, .service-capability-link b, .team-role-card, .team-orbit, .journal-filters button, .blog-card, .journal-empty, .article-cover img, .article-back, .article-toc a { animation: none !important; transition: none !important; }
   .about-network-visual .network-routes path, .about-network-visual .network-nodes circle { animation: none !important; stroke-dashoffset: 0; }
   .contact-form-fields input, .contact-form-fields select, .contact-form-fields textarea { scroll-margin-bottom: 20px; }
 }
