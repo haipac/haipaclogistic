@@ -311,3 +311,10 @@ Tant que ces éléments ne sont pas approuvés, le site peut rester une bêta d�
 - `RESEND_API_KEY` n’a aucune version active; les cinq secrets API restants ont des versions actives selon leurs métadonnées. Aucune valeur secrète n’a été lue.
 - `EMAIL_FROM` et `HAIPAC_PUBLIC_URL` sont configurés; les approbations juridiques, opérationnelles et d’indexation restent `false`. Les CNAME/A/TXT web, records Resend et DMARC contrôlés sont présents; les domaines `haipaclogistics.com` et `www.haipaclogistics.com` ainsi que leurs certificats sont actifs.
 - Le lancement opérationnel reste conditionné aux décisions et contenus approuvés du propriétaire. Le DNS et les secrets n’ont pas été modifiés par ce préflight.
+
+### Clarifier le parcours de transport pendant la bêta — 20 novembre 2026
+
+- Les textes de l’accueil et de `/services/` décrivent maintenant le suivi comme un parcours numérique en bêta; ils ne promettent plus qu’un colis est enregistré, que ses scans sont ajoutés au fil du traitement ou qu’une livraison est confirmée.
+- La copie indique que les informations apparaîtront lorsqu’elles seront enregistrées et publiées, et que les opérations de transport ne sont pas encore ouvertes. Aucun comportement backend ni donnée n’a été modifié.
+- Le dashboard `/admin/` comporte déjà les formulaires de configuration métier listés ci-dessus : barème complet et tranches sans plafond, communes/origine, Conditions/Confidentialité, conservation, opérations et paiements. Les valeurs fournisseur et secrets techniques restent dans les paramètres de déploiement et Secret Manager.
+- La correction est en attente de revue CI et de publication bêta; cette publication met à jour le domaine public, puisque le site bêta et `www.haipaclogistics.com` partagent Firebase Hosting.
