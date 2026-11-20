@@ -555,6 +555,92 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .photo-editorial-hero-media img { animation: none; }
 }
 
+/* Refined light editorial treatment for the About page, matching Atlantio's globe-led layout. */
+.photo-editorial-hero.about-hero {
+  width: min(1440px, calc(100% - clamp(36px, 7.5vw, 144px)));
+  min-height: 0;
+  align-items: center;
+  margin: 0 auto;
+  padding: clamp(92px, 12vw, 154px) 0 clamp(58px, 7vw, 84px);
+  border-radius: 0;
+  color: var(--page-ink);
+  background: transparent;
+}
+.photo-editorial-hero.about-hero::before { display: none; }
+.photo-editorial-hero.about-hero h1 { color: var(--page-ink); }
+.photo-editorial-hero.about-hero .about-hero-subtitle,
+.photo-editorial-hero.about-hero .about-hero-side > p { color: var(--page-muted); }
+.photo-editorial-hero.about-hero .section-kicker { color: #68686d; }
+.photo-editorial-hero.about-hero .about-hero-side { padding-top: 54px; }
+.photo-editorial-hero.about-hero .about-hero-actions .button-secondary { border-radius: 999px; }
+.about-network-section { background: linear-gradient(180deg, #fff 0%, #f8f7f6 100%); }
+.about-network-visual { min-height: clamp(310px, 45vw, 550px); }
+.about-network-visual { margin: 0 auto; }
+.about-network-visual img { position: absolute; top: 50%; left: 50%; display: block; width: min(1500px, 135vw); max-width: none; height: auto; transform: translate(-50%, -50%); mix-blend-mode: multiply; animation: globe-float 8s ease-in-out infinite; }
+.network-caption { position: absolute; right: 50%; bottom: 17px; width: max-content; max-width: calc(100% - 24px); transform: translateX(50%); color: #777579; font-size: 10px; letter-spacing: .04em; text-align: center; }
+@keyframes globe-float { 50% { transform: translate(-50%, calc(-50% - 7px)); } }
+
+/* Keep the contact headline on its intended two lines at every breakpoint. */
+.contact-headline-line { display: inline-block; font-size: clamp(40px, 5.2vw, 72px); white-space: nowrap; }
+
+/* Softer card geometry gives the public pages the same polished rhythm. */
+.guide-card,
+.journal-card,
+.values-grid article,
+.pricing-factor-grid article,
+.readiness-grid article,
+.contact-topic-grid > a,
+.blog-card,
+.contact-grid article,
+.contact-message-form,
+.pricing-status-card,
+.pricing-notice,
+.public-feature-media,
+.about-commitment-media,
+.weight-rule-media,
+.service-capability-card,
+.article-cover {
+  border-radius: 18px;
+}
+.journal-image { border-radius: 17px 17px 0 0; }
+.contact-form-fields input,
+.contact-form-fields select,
+.contact-form-fields textarea { border-radius: 10px; }
+.guide-card:hover,
+.journal-card:hover,
+.readiness-grid article:hover,
+.contact-topic-grid > a:hover,
+.blog-card:hover,
+.service-capability-card:hover { box-shadow: 0 22px 48px rgba(23,23,25,.1); }
+
+@media (max-width: 1024px) {
+  .photo-editorial-hero.about-hero {
+    width: min(1440px, calc(100% - 36px));
+    padding-block: 82px 36px;
+  }
+  .photo-editorial-hero.about-hero .about-hero-side { padding-top: 0; }
+  .about-network-visual { min-height: 300px; }
+}
+@media (max-width: 767px) {
+  .photo-editorial-hero.about-hero {
+    width: calc(100% - 36px);
+    min-height: 0;
+    gap: 18px;
+    margin-top: 0;
+    padding: 68px 0 28px;
+    border-radius: 0;
+  }
+  .contact-headline-line { font-size: clamp(34px, 8.5vw, 62px); }
+  .about-network-visual { min-height: 245px; }
+  .about-network-visual img { width: 135vw; }
+}
+@media (max-width: 420px) {
+  .contact-headline-line { font-size: clamp(32px, 9vw, 38px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-network-visual img { animation: none; }
+}
+
 /* Atlantio-inspired cinematic services entry, adapted to HAIPAC's real journeys. */
 .atl-services-page { background: #fff; }
 .atl-services-page .site-header { position: absolute; z-index: 20; top: 15px; left: 50%; width: min(1320px, calc(100% - 32px)); transform: translateX(-50%); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; color: #fff; background: rgba(14,17,18,.68); backdrop-filter: blur(16px); }
@@ -641,4 +727,65 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
 }
 @media (prefers-reduced-motion: reduce) {
   .atl-services-page .public-feature:hover .public-feature-media img { transform: none; }
+}
+
+/* Team page: use Atlantio's light editorial intro and dark profile-card rhythm without invented staff. */
+.team-hero.page-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr);
+  align-items: center;
+  gap: clamp(34px, 7vw, 100px);
+  width: min(1280px, calc(100% - 64px));
+  min-height: 0;
+  margin: 0 auto;
+  padding: clamp(118px, 15vw, 190px) 0 clamp(62px, 8vw, 96px);
+  color: var(--page-ink);
+  background: transparent;
+}
+.team-hero-copy h1 {
+  max-width: 720px;
+  margin: 18px 0 0;
+  color: var(--page-ink);
+  font: 400 clamp(46px, 5.4vw, 76px)/.99 "Space Grotesk", sans-serif;
+  letter-spacing: -.075em;
+  text-wrap: balance;
+}
+.team-hero-copy .section-kicker { color: #68686d; }
+.team-hero-aside { display: block; padding: 0; }
+.team-hero-aside > p { max-width: 530px; color: var(--page-muted); font-size: 16px; line-height: 1.75; }
+.team-hero-points { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 22px 0 26px; padding: 0; list-style: none; }
+.team-hero-points li { display: inline-flex; align-items: center; gap: 8px; color: #4d4b4b; font-size: 13px; }
+.team-hero-points li::before { display: grid; width: 20px; height: 20px; place-items: center; border-radius: 50%; color: #fff; background: var(--coral); content: "✓"; font-size: 11px; font-weight: 700; }
+.team-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.team-hero-actions .button { min-height: 48px; border-radius: 999px; }
+.team-hero-actions .button-outline { color: #171719; }
+.team-roles { background: #fff; }
+.team-roles .section-heading { margin-bottom: 32px; }
+.team-role-grid { gap: 14px; margin-top: 0; }
+.team-role-card {
+  min-height: 330px;
+  padding: clamp(25px, 3.2vw, 40px);
+  border: 1px solid #202226;
+  border-radius: 22px;
+  color: #fff;
+  background: #17191d;
+  transition: transform .3s cubic-bezier(.2,.7,.2,1), background-color .25s ease, box-shadow .25s ease;
+}
+.team-role-card:hover { transform: translateY(-4px); border-color: #303238; background: #1d2025; box-shadow: 0 18px 42px rgba(23,23,25,.14); }
+.team-role-index { color: #a9a9ad; }
+.team-role-symbol { width: 46px; height: 46px; margin-top: 36px; color: #fff; background: rgba(241,83,79,.18); font-size: 20px; }
+.team-role-card h3 { color: #fff; font-size: 27px; }
+.team-role-card p { color: #c0c1c5; font-size: 14px; }
+.team-role-card a { color: #ff8982; font-size: 13px; }
+@media (max-width: 767px) {
+  .team-hero.page-container { grid-template-columns: 1fr; gap: 22px; width: calc(100% - 36px); padding: 96px 0 46px; }
+  .team-hero-copy h1 { max-width: 620px; font-size: clamp(42px, 10vw, 64px); }
+  .team-hero-aside > p { font-size: 14px; }
+  .team-hero-points { gap: 9px 14px; margin: 17px 0 21px; }
+  .team-hero-points li { font-size: 12px; }
+  .team-role-card { min-height: 0; }
+  .team-role-symbol { margin-top: 25px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-role-card { transition: none !important; }
 }
