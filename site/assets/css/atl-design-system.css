@@ -1028,6 +1028,51 @@ html[data-page="home"] .trust-icon { width: 40px; height: 40px; border: 1px soli
   html[data-page="home"] .hero-actions { animation: none; }
 }
 
+/* Admin rate cards: editable controls for each zone and weight tier. */
+html[data-page="admin"] .rate-form-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+html[data-page="admin"] .rate-form-meta > label,
+html[data-page="admin"] .rate-tier-row label { display: grid; min-width: 0; gap: 7px; color: var(--ink); font-size: 12px; font-weight: 650; }
+html[data-page="admin"] .rate-form-meta input,
+html[data-page="admin"] .rate-tier-row input,
+html[data-page="admin"] .rate-tier-row select { width: 100%; min-width: 0; min-height: 44px; padding: 0 11px; border: 1px solid #d9d5d1; border-radius: 8px; background: #fff; color: #151515; font: inherit; }
+html[data-page="admin"] .rate-number-with-unit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+html[data-page="admin"] .rate-number-with-unit span { color: var(--ink-soft); font-size: 12px; }
+html[data-page="admin"] .rate-zone-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 14px; }
+html[data-page="admin"] .rate-zone-editor { min-width: 0; padding: 15px; border: 1px solid #e2ded9; border-radius: 12px; background: #fbfaf9; }
+html[data-page="admin"] .rate-zone-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+html[data-page="admin"] .rate-zone-heading > div > span { color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: .12em; }
+html[data-page="admin"] .rate-zone-heading h3 { margin: 2px 0 0; color: var(--ink); font: 500 20px/1.1 "Space Grotesk", Inter, sans-serif; letter-spacing: -.04em; }
+html[data-page="admin"] .rate-zone-heading .button { min-height: 36px; padding: 0 10px; font-size: 10px; white-space: nowrap; }
+html[data-page="admin"] .rate-tier-list { display: grid; gap: 11px; }
+html[data-page="admin"] .rate-tier-row { display: grid; min-width: 0; gap: 11px; margin: 0; padding: 12px; border: 1px solid #e6e2de; border-radius: 9px; background: #fff; }
+html[data-page="admin"] .rate-tier-row legend { padding: 0 5px; color: #343230; font-size: 11px; font-weight: 800; }
+html[data-page="admin"] .rate-tier-limits,
+html[data-page="admin"] .rate-tier-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+html[data-page="admin"] .rate-tier-prices[data-rate-per-kg-price] { grid-template-columns: minmax(0, 1fr); }
+html[data-page="admin"] .rate-tier-prices[hidden] { display: none; }
+html[data-page="admin"] .rate-tier-row label { font-size: 10px; }
+html[data-page="admin"] .rate-tier-row input,
+html[data-page="admin"] .rate-tier-row select { min-height: 40px; padding-inline: 9px; font-size: 12px; }
+html[data-page="admin"] .rate-method-label { margin-bottom: 0; }
+html[data-page="admin"] .rate-tier-remove { justify-self: start; padding: 3px 0; border: 0; background: none; color: #91403c; cursor: pointer; font: inherit; font-size: 10px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+html[data-page="admin"] .rate-tier-remove:focus-visible,
+html[data-page="admin"] .rate-zone-heading .button:focus-visible { outline: 3px solid #cb6b61; outline-offset: 3px; }
+html[data-page="admin"] .rate-zone-empty { margin: 0; padding: 12px; border: 1px dashed #d8d2cc; border-radius: 8px; color: var(--ink-soft); font-size: 11px; line-height: 1.55; }
+html[data-page="admin"] .rate-method-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 13px 15px; border-left: 3px solid #cb6b61; background: #f5f1ed; color: var(--ink-soft); font-size: 10px; }
+html[data-page="admin"] .rate-method-note strong { color: var(--ink); font-size: 11px; }
+html[data-page="admin"] .rate-method-note span { padding: 5px 8px; border: 1px solid #e5dfd9; border-radius: 999px; background: #fff; }
+html[data-page="admin"] .rate-structure-help > ul { margin: 0; padding: 0 24px 12px 40px; color: var(--ink-soft); font-size: 12px; line-height: 1.8; }
+@media (max-width: 960px) {
+  html[data-page="admin"] .rate-zone-grid { grid-template-columns: minmax(0, 1fr); }
+  html[data-page="admin"] .rate-zone-editor { padding: 16px; }
+}
+@media (max-width: 600px) {
+  html[data-page="admin"] .rate-form-meta,
+  html[data-page="admin"] .rate-validity { grid-template-columns: minmax(0, 1fr); }
+  html[data-page="admin"] .rate-zone-heading { align-items: flex-start; flex-direction: column; }
+  html[data-page="admin"] .rate-method-note { align-items: flex-start; flex-direction: column; }
+}
+
 /* Align the public hero with ATLANTIO's left-led, photo-first composition. */
 html[data-page="home"] .hero-section {
   width: min(1920px, calc(100% - 16px));

@@ -535,6 +535,8 @@ function initAdmin() {
   let selectedRateDraftVersion = null;
   let activeRateVersion = null;
   let rateDraftDirty = false;
+  const rateZones = ["local", "regional", "national"];
+  const rateZoneNames = { local: "locale", regional: "régionale", national: "nationale" };
   const emptyRateDraft = { version: "", status: "draft", currency: "HTG", tierBasis: "rounded_billable_kg", volumetricDivisor: 6000, minimumBillableKg: 1, maxAutoQuoteKg: 100, zones: { local: [], regional: [], national: [] } };
   const envLabels = {
     rateCardEffective: "Barème dans sa période de validité",
@@ -564,17 +566,66 @@ function initAdmin() {
     status.textContent = message;
     status.className = `account-notice${type ? ` ${type}` : ""}`;
   }
+  function rateInputNumber(value, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
+    if (value === "") return null;
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) && parsed >= min && parsed <= max ? parsed : null;
+  }
+  function renderRateTier(zone, tier = {}, index = 0) {
+    const method = tier.method === "per_kg" ? "per_kg" : "first_kg_plus_additional";
+    const min = rateInputNumber(String(tier.minBillableKg ?? ""), { min: 1 });
+    const max = tier.maxBillableKg === null || tier.maxBillableKg === undefined
+      ? "" : rateInputNumber(String(tier.maxBillableKg), { min: 1 });
+    const firstKg = rateInputNumber(String(tier.firstKgHtg ?? ""));
+    const additionalKg = rateInputNumber(String(tier.additionalKgHtg ?? ""));
+    const pricePerKg = rateInputNumber(String(tier.pricePerKgHtg ?? ""));
+    return `<fieldset class="rate-tier-row" data-rate-tier data-zone="${zone}"><legend>Tranche <span data-rate-tier-number>${index + 1}</span></legend><div class="rate-tier-limits"><label>À partir de (kg)<input data-rate-min type="number" min="1" step="1" value="${min ?? ""}" required></label><label>Jusqu’à (kg)<input data-rate-max type="number" min="1" step="1" value="${max ?? ""}" placeholder="Sans limite" aria-label="Limite maximale en kilogrammes; vide signifie sans limite"></label></div><label class="rate-method-label">Calcul de cette tranche<select data-rate-method><option value="first_kg_plus_additional"${method === "first_kg_plus_additional" ? " selected" : ""}>Prix du 1er kg + chaque kg additionnel</option><option value="per_kg"${method === "per_kg" ? " selected" : ""}>Prix fixe par kg</option></select></label><div class="rate-tier-prices" data-rate-first-prices${method === "per_kg" ? " hidden" : ""}><label>Prix du premier kg (HTG)<input data-rate-first-kg type="number" min="0" step="1" value="${firstKg ?? ""}"${method !== "per_kg" ? " required" : ""}></label><label>Prix par kg additionnel (HTG)<input data-rate-additional-kg type="number" min="0" step="1" value="${additionalKg ?? ""}"${method !== "per_kg" ? " required" : ""}></label></div><div class="rate-tier-prices" data-rate-per-kg-price${method !== "per_kg" ? " hidden" : ""}><label>Prix par kg (HTG)<input data-rate-price-per-kg type="number" min="0" step="1" value="${pricePerKg ?? ""}"${method === "per_kg" ? " required" : ""}></label></div><button class="rate-tier-remove" type="button" data-remove-rate-tier aria-label="Supprimer la tranche ${index + 1} de la zone ${rateZoneNames[zone]}">Supprimer cette tranche</button></fieldset>`;
+  }
+  function renderRateEditor(card) {
+    element("rate-version").value = card.version ?? "";
+    element("rate-max-auto-quote").value = String(card.maxAutoQuoteKg ?? 100);
+    for (const zone of rateZones) {
+      const tiers = Array.isArray(card.zones?.[zone]) ? card.zones[zone] : [];
+      const list = element(`rate-tiers-${zone}`);
+      list.innerHTML = tiers.length
+        ? tiers.slice(0, 12).map((tier, index) => renderRateTier(zone, tier, index)).join("")
+        : `<p class="rate-zone-empty">Ajoutez au moins une tranche pour compléter cette zone.</p>`;
+      element("admin-rates").querySelector(`[data-add-rate-tier="${zone}"]`).disabled = tiers.length >= 12;
+    }
+  }
+  function addRateTier(zone, tier = {}) {
+    const list = element(`rate-tiers-${zone}`);
+    const count = list.querySelectorAll("[data-rate-tier]").length;
+    if (count >= 12) return setRateDraftStatus("Une zone peut contenir au maximum 12 tranches.", "is-error");
+    list.querySelector(".rate-zone-empty")?.remove();
+    list.insertAdjacentHTML("beforeend", renderRateTier(zone, tier, count));
+    element("admin-rates").querySelector(`[data-add-rate-tier="${zone}"]`).disabled = count + 1 >= 12;
+    list.querySelector("[data-rate-tier]:last-child [data-rate-min]")?.focus();
+    markRateDraftDirty();
+  }
+  function markRateDraftDirty() {
+    rateDraftDirty = true;
+    element("activate-rate").disabled = true;
+    setRateDraftStatus("Le brouillon a été modifié. Enregistrez ces changements avant de pouvoir l’activer.");
+  }
+  function rateCoverageIssue(card) {
+    for (const zone of rateZones) {
+      const tiers = [...card.zones[zone]].sort((left, right) => left.minBillableKg - right.minBillableKg);
+      if (tiers[0]?.minBillableKg !== 1) return `La zone ${rateZoneNames[zone]} doit commencer à 1 kg.`;
+      for (let index = 0; index < tiers.length; index += 1) {
+        const tier = tiers[index];
+        const next = tiers[index + 1];
+        if (tier.maxBillableKg !== null && tier.maxBillableKg < tier.minBillableKg) return `La tranche ${index + 1} de la zone ${rateZoneNames[zone]} a une limite invalide.`;
+        if (tier.maxBillableKg === null && next) return `La tranche sans limite doit être la dernière dans la zone ${rateZoneNames[zone]}.`;
+        if (tier.maxBillableKg !== null && next && next.minBillableKg !== tier.maxBillableKg + 1) return `Les tranches de la zone ${rateZoneNames[zone]} doivent se suivre sans trou ni chevauchement.`;
+      }
+      const last = tiers.at(-1);
+      if (last.maxBillableKg !== null && last.maxBillableKg < card.maxAutoQuoteKg) return `La zone ${rateZoneNames[zone]} doit couvrir le plafond de ${card.maxAutoQuoteKg} kg, ou utiliser une dernière tranche sans limite.`;
+    }
+    return null;
+  }
   function readRateDraft() {
-    let card;
-    try { card = JSON.parse(element("rate-draft").value); } catch {
-      setRateDraftStatus("Le JSON du barème est invalide.", "is-error");
-      return null;
-    }
-    if (!card || typeof card !== "object" || Array.isArray(card)) {
-      setRateDraftStatus("Le contenu du barème doit être un objet JSON.", "is-error");
-      return null;
-    }
-    const version = typeof card.version === "string" ? card.version.trim() : "";
+    const version = element("rate-version").value.trim();
     if (!/^[a-zA-Z0-9._-]{1,50}$/.test(version)) {
       setRateDraftStatus("Saisissez un identifiant de version de 1 à 50 caractères (lettres, chiffres, point, tiret ou souligné).", "is-error");
       return null;
@@ -593,10 +644,54 @@ function initAdmin() {
       setRateDraftStatus("La date de fin doit être valide et égale ou postérieure à la date d’effet.", "is-error");
       return null;
     }
-    card.version = version;
-    card.status = "draft";
-    card.effectiveFrom = effectiveFrom;
-    card.effectiveUntil = effectiveUntil || null;
+    const maxAutoQuoteKg = rateInputNumber(element("rate-max-auto-quote").value, { min: 1, max: 1000 });
+    if (maxAutoQuoteKg === null) {
+      setRateDraftStatus("Le plafond des devis automatiques doit être un nombre entier entre 1 et 1 000 kg.", "is-error");
+      return null;
+    }
+    const zones = { local: [], regional: [], national: [] };
+    for (const zone of rateZones) {
+      const rows = [...element(`rate-tiers-${zone}`).querySelectorAll("[data-rate-tier]")];
+      if (!rows.length) {
+        setRateDraftStatus(`Ajoutez au moins une tranche dans la zone ${rateZoneNames[zone]}.`, "is-error");
+        return null;
+      }
+      if (rows.length > 12) {
+        setRateDraftStatus(`La zone ${rateZoneNames[zone]} dépasse la limite de 12 tranches.`, "is-error");
+        return null;
+      }
+      for (const [index, row] of rows.entries()) {
+        const minBillableKg = rateInputNumber(row.querySelector("[data-rate-min]").value, { min: 1 });
+        const maxValue = row.querySelector("[data-rate-max]").value;
+        const maxBillableKg = maxValue === "" ? null : rateInputNumber(maxValue, { min: 1 });
+        const method = row.querySelector("[data-rate-method]").value;
+        if (minBillableKg === null || (maxValue !== "" && maxBillableKg === null) || (maxBillableKg !== null && maxBillableKg < minBillableKg)) {
+          setRateDraftStatus(`Vérifiez les limites de la tranche ${index + 1} dans la zone ${rateZoneNames[zone]}.`, "is-error");
+          return null;
+        }
+        if (method === "per_kg") {
+          const pricePerKgHtg = rateInputNumber(row.querySelector("[data-rate-price-per-kg]").value);
+          if (pricePerKgHtg === null) {
+            setRateDraftStatus(`Saisissez un prix par kilogramme entier et positif ou nul pour la tranche ${index + 1} (${rateZoneNames[zone]}).`, "is-error");
+            return null;
+          }
+          zones[zone].push({ minBillableKg, maxBillableKg, method, pricePerKgHtg });
+        } else {
+          const firstKgHtg = rateInputNumber(row.querySelector("[data-rate-first-kg]").value);
+          const additionalKgHtg = rateInputNumber(row.querySelector("[data-rate-additional-kg]").value);
+          if (firstKgHtg === null || additionalKgHtg === null) {
+            setRateDraftStatus(`Saisissez les deux montants entiers de la tranche ${index + 1} (${rateZoneNames[zone]}).`, "is-error");
+            return null;
+          }
+          zones[zone].push({ minBillableKg, maxBillableKg, method: "first_kg_plus_additional", firstKgHtg, additionalKgHtg });
+        }
+      }
+    }
+    const card = {
+      version, status: "draft", effectiveFrom, effectiveUntil: effectiveUntil || null,
+      currency: "HTG", tierBasis: "rounded_billable_kg", volumetricDivisor: 6000,
+      minimumBillableKg: 1, maxAutoQuoteKg, zones,
+    };
     return card;
   }
   function rateDateIssue(card) {
@@ -650,7 +745,7 @@ function initAdmin() {
         volumetricDivisor: source.volumetricDivisor, minimumBillableKg: source.minimumBillableKg,
         maxAutoQuoteKg: source.maxAutoQuoteKg, zones: source.zones,
       } : emptyRateDraft;
-      element("rate-draft").value = JSON.stringify(editorCard, null, 2);
+      renderRateEditor(editorCard);
       element("rate-effective-from").value = typeof savedDraft?.effectiveFrom === "string" ? savedDraft.effectiveFrom : "";
       element("rate-effective-until").value = typeof savedDraft?.effectiveUntil === "string" ? savedDraft.effectiveUntil : "";
       const dateIssue = savedDraft ? rateDateIssue(savedDraft) : null;
@@ -734,13 +829,41 @@ function initAdmin() {
   element("save-origin").addEventListener("click", () => void mutate(() => request("/v1/admin/dispatch-origin", {
     method: "PUT", user: currentUser, body: JSON.stringify({ communeCode: element("origin-code").value.trim().toUpperCase() }),
   }), "L’origine doit correspondre à une commune active.", "Point d’origine enregistré."));
-  for (const id of ["rate-draft", "rate-effective-from", "rate-effective-until"]) {
-    element(id).addEventListener("input", () => {
-      rateDraftDirty = true;
-      element("activate-rate").disabled = true;
-      setRateDraftStatus("Le brouillon a été modifié. Enregistrez ces changements avant de pouvoir l’activer.");
+  element("rate-form").addEventListener("input", (event) => {
+    if (event.target.matches("#rate-version, #rate-max-auto-quote, #rate-effective-from, #rate-effective-until") || event.target.closest("[data-rate-tier]")) markRateDraftDirty();
+  });
+  element("rate-form").addEventListener("change", (event) => {
+    if (event.target.matches("[data-rate-method]")) {
+      const row = event.target.closest("[data-rate-tier]");
+      const perKg = event.target.value === "per_kg";
+      row.querySelector("[data-rate-first-prices]").hidden = perKg;
+      row.querySelector("[data-rate-per-kg-price]").hidden = !perKg;
+      row.querySelectorAll("[data-rate-first-kg], [data-rate-additional-kg]").forEach((input) => { input.required = !perKg; });
+      row.querySelector("[data-rate-price-per-kg]").required = perKg;
+    }
+    if (event.target.closest("[data-rate-tier]") || event.target.matches("#rate-version, #rate-max-auto-quote, #rate-effective-from, #rate-effective-until")) markRateDraftDirty();
+  });
+  element("rate-form").addEventListener("click", (event) => {
+    const addButton = event.target.closest("[data-add-rate-tier]");
+    if (addButton) {
+      addRateTier(addButton.dataset.addRateTier);
+      return;
+    }
+    const removeButton = event.target.closest("[data-remove-rate-tier]");
+    if (!removeButton) return;
+    const row = removeButton.closest("[data-rate-tier]");
+    const zone = row.dataset.zone;
+    const list = element(`rate-tiers-${zone}`);
+    row.remove();
+    const rows = [...list.querySelectorAll("[data-rate-tier]")];
+    rows.forEach((tierRow, index) => {
+      tierRow.querySelector("[data-rate-tier-number]").textContent = String(index + 1);
+      tierRow.querySelector("[data-remove-rate-tier]").setAttribute("aria-label", `Supprimer la tranche ${index + 1} de la zone ${rateZoneNames[zone]}`);
     });
-  }
+    element("admin-rates").querySelector(`[data-add-rate-tier="${zone}"]`).disabled = false;
+    if (!rows.length) list.innerHTML = `<p class="rate-zone-empty">Ajoutez au moins une tranche pour compléter cette zone.</p>`;
+    markRateDraftDirty();
+  });
   element("rate-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const card = readRateDraft();
@@ -756,6 +879,8 @@ function initAdmin() {
     if (card.version !== selectedRateDraftVersion) return setRateDraftStatus("La version affichée ne correspond pas au brouillon enregistré. Enregistrez d’abord le brouillon.", "is-error");
     const dateIssue = rateDateIssue(card);
     if (dateIssue) return setRateDraftStatus(dateIssue, "is-error");
+    const coverageIssue = rateCoverageIssue(card);
+    if (coverageIssue) return setRateDraftStatus(coverageIssue, "is-error");
     if (!window.confirm(`Activer le barème ${card.version} du ${card.effectiveFrom}${card.effectiveUntil ? ` au ${card.effectiveUntil} inclus` : " sans date de fin"} ?`)) return;
     void mutate(() => request(`/v1/admin/rate-cards/${encodeURIComponent(card.version)}/activate`, {
       method: "POST", user: currentUser,
