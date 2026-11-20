@@ -33,7 +33,7 @@ document.addEventListener("click", (event) => {
 });
 
 const revealTargets = document.querySelectorAll(
-  ".trust-item, .section-heading, .service-card, .service-row-media, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content, .capability-item, .guide-card, .public-hero-copy, .public-hero-media, .public-intro-grid > *, .public-feature-copy, .public-feature-media, .public-step-grid li, .public-faq-grid > *, .public-cta-inner > *, .about-hero > *, .values-grid article, .pricing-hero > *, .pricing-factor-grid article, .pricing-notice, .contact-hero > *, .contact-grid > *, .contact-note p, .guides-hero > *, .guide-article > *"
+  ".trust-item, .section-heading, .service-card, .service-row-media, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content, .capability-item, .guide-card, .public-hero-copy, .public-hero-media, .public-intro-grid > *, .public-feature-copy, .public-feature-media, .public-step-grid li, .public-faq-grid > *, .public-cta-inner > *, .about-hero > *, .values-grid article, .pricing-hero > *, .pricing-factor-grid article, .pricing-notice, .contact-hero > *, .contact-grid > *, .contact-note p, .guides-hero > *, .guide-article > *, .article-heading > *, .article-cover, .article-layout > *, .article-related > *"
 );
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
