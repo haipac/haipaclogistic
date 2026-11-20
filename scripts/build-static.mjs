@@ -42,6 +42,36 @@ if (mode === "production" && apiBaseUrl !== "/api/") {
 }
 const authEmulatorUrl = process.env.HAIPAC_AUTH_EMULATOR_URL || "http://127.0.0.1:9099";
 
+const indexableRoutes = [
+  "/",
+  "/a-propos/",
+  "/services/",
+  "/solutions/",
+  "/solutions/entreprises/",
+  "/solutions/parcours-colis/",
+  "/solutions/preparer-un-colis/",
+  "/solutions/protection-colis/",
+  "/tarifs/",
+  "/contact/",
+  "/equipe/",
+  "/faq/",
+  "/guides/",
+  "/blog/",
+  "/blog/espace-client/",
+  "/blog/numero-hpl/",
+  "/blog/poids-colis/",
+  "/blog/securite-compte/",
+  "/blog/suivi-colis/",
+  "/blog/tarifs-officiels/",
+  "/conditions/",
+  "/confidentialite/",
+];
+
+function routeForIndexFile(file) {
+  const relativeDirectory = path.relative(output, path.dirname(file)).split(path.sep).join("/");
+  return !relativeDirectory || relativeDirectory === "." ? "/" : `/${relativeDirectory}/`;
+}
+
 await rm(output, { recursive: true, force: true });
 await cp(source, output, { recursive: true });
 await mkdir(path.join(output, "assets", "js"), { recursive: true });
@@ -59,14 +89,27 @@ const htmlFiles = await (async function walk(dir) {
 })(output);
 for (const file of htmlFiles) {
   let content = (await readFile(file, "utf8")).replaceAll("%%HAIPAC_BASE_PATH%%", basePath);
+  if (indexingEnabled && path.basename(file) === "index.html") {
+    const route = routeForIndexFile(file);
+    const noIndex = /<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']\s*\/?>/i;
+    if (indexableRoutes.includes(route)) {
+      if (!noIndex.test(content)) throw new Error(`Indexable page ${route} is missing its expected noindex meta tag`);
+      content = content.replace(noIndex, '<meta name="robots" content="index,follow">');
+      if (/<link\s+rel=["']canonical["']/i.test(content)) throw new Error(`Page ${route} already has a canonical link`);
+      content = content.replace(
+        "</head>",
+        `  <link rel="canonical" href="${publicUrl}${route}">\n</head>`,
+      );
+    } else if (!noIndex.test(content)) {
+      throw new Error(`Non-indexable page ${route} must keep its noindex meta tag`);
+    }
+  }
   if (indexingEnabled && path.relative(output, file) === "index.html") {
-    const noIndex = '<meta name="robots" content="noindex,nofollow">';
-    if (!content.includes(noIndex)) throw new Error("Homepage is missing its expected robots meta tag");
-    content = content.replace(noIndex, '<meta name="robots" content="index,follow">');
-    content = content.replace(
-      "</head>",
-      `  <link rel="canonical" href="${publicUrl}/">\n</head>`,
-    );
+    const builtRoutes = new Set(htmlFiles
+      .filter((candidate) => path.basename(candidate) === "index.html")
+      .map(routeForIndexFile));
+    const missingRoutes = indexableRoutes.filter((route) => !builtRoutes.has(route));
+    if (missingRoutes.length) throw new Error(`Sitemap routes are missing from the build: ${missingRoutes.join(", ")}`);
   }
   await writeFile(file, content);
 }
@@ -84,7 +127,7 @@ const sitemapPath = path.join(output, "sitemap.xml");
 if (indexingEnabled) {
   await writeFile(
     sitemapPath,
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${publicUrl}/</loc></url></urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${indexableRoutes.map((route) => `<url><loc>${publicUrl}${route}</loc></url>`).join("")}</urlset>\n`,
   );
 } else {
   await rm(sitemapPath, { force: true });
