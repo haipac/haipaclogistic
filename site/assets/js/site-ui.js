@@ -2,6 +2,8 @@ const header = document.querySelector(".site-header");
 const menuButton = header?.querySelector(".menu-toggle");
 const menu = header?.querySelector("#primary-navigation");
 const menuLabel = menuButton?.querySelector(".sr-only");
+const currentYear = document.querySelector("[data-current-year]");
+if (currentYear) currentYear.textContent = String(new Date().getFullYear());
 
 function setMenuOpen(open, { returnFocus = false } = {}) {
   if (!header || !menuButton || !menu) return;
@@ -31,14 +33,14 @@ document.addEventListener("click", (event) => {
 });
 
 const revealTargets = document.querySelectorAll(
-  ".trust-item, .section-heading, .service-card, .service-row-media, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content"
+  ".trust-item, .section-heading, .service-card, .service-row-media, .journey-intro, .journey-list li, .faq-visual, .faq-content, .faq-list details, .tracking-copy, .tracking-panel, .cta-card, .auth-card, .account-title, .account-section, .admin-readiness, .operations-toolbar, .operations-list, .legal-content, .capability-item, .guide-card, .public-hero-copy, .public-hero-media, .public-intro-grid > *, .public-feature-copy, .public-feature-media, .public-step-grid li, .public-faq-grid > *, .public-cta-inner > *, .about-hero > *, .values-grid article, .pricing-hero > *, .pricing-factor-grid article, .pricing-notice, .contact-hero > *, .contact-grid > *, .contact-note p, .guides-hero > *, .guide-article > *"
 );
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (revealTargets.length && !reduceMotion && "IntersectionObserver" in window) {
   document.documentElement.classList.add("motion-ready");
   revealTargets.forEach((element, index) => {
-    element.dataset.reveal = element.matches(".faq-visual, .service-row-media") ? "image" : "text";
+    element.dataset.reveal = element.matches(".faq-visual, .service-row-media, .public-hero-media, .public-feature-media, .about-hero-media, .contact-visual") ? "image" : "text";
     element.style.transitionDelay = `${180 + Math.min(index % 4, 3) * 75}ms`;
   });
 

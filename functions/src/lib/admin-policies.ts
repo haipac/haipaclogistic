@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ADMIN_POLICY_IDS = ["data-retention", "operations"] as const;
+export const ADMIN_POLICY_IDS = ["data-retention", "operations", "payments"] as const;
 export const AdminPolicyIdSchema = z.enum(ADMIN_POLICY_IDS);
 
 export const AdminPolicyDraftSchema = z.object({

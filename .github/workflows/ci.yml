@@ -26,6 +26,8 @@ jobs:
         run: npm ci
       - name: Build static site for an isolated local environment
         run: npm run build
+      - name: Validate public routes and local links
+        run: npm run validate:site
       - name: Install Cloud Functions dependencies
         run: npm ci --prefix functions
       - name: Install email Functions dependencies

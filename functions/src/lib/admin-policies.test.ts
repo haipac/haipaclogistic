@@ -7,9 +7,10 @@ import {
   serializeAdminPolicy,
 } from "./admin-policies";
 
-test("admin policies accept only retention and operations documents", () => {
+test("admin policies accept retention, operations, and payment decisions", () => {
   assert.equal(isAdminPolicyId("data-retention"), true);
   assert.equal(isAdminPolicyId("operations"), true);
+  assert.equal(isAdminPolicyId("payments"), true);
   assert.equal(isAdminPolicyId("support"), false);
   assert.equal(isAdminPolicyId("conditions"), false);
 });

@@ -11,6 +11,7 @@ function configuredEnvironment(
   privacyPublished: boolean,
   retentionPolicyPublished: boolean,
   operationsProceduresPublished: boolean,
+  paymentPolicyPublished: boolean,
 ) {
   const projectId = process.env.GCLOUD_PROJECT ?? process.env.GCP_PROJECT;
   const encryptionKey = Buffer.from(process.env.CLAIM_TOKEN_ENCRYPTION_KEY ?? "", "base64");
@@ -27,6 +28,7 @@ function configuredEnvironment(
     privacyPublished,
     retentionPolicyPublished,
     operationsProceduresPublished,
+    paymentPolicyPublished,
     operationsReady: process.env.OPERATIONS_READY === "true",
     publicUrlConfigured: Boolean(process.env.HAIPAC_PUBLIC_URL?.startsWith("https://")),
   };
@@ -37,7 +39,7 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const db = getFirebaseAdminDb();
-    const [rates, dispatch, communeCount, shipments, pendingEmailCount, conditions, privacy, retentionPolicy, operationsProcedures] = await Promise.all([
+    const [rates, dispatch, communeCount, shipments, pendingEmailCount, conditions, privacy, retentionPolicy, operationsProcedures, paymentPolicy] = await Promise.all([
       db.collection("settings").doc("rates").get(),
       db.collection("settings").doc("dispatch").get(),
       db.collection("communes").where("active", "==", true).count().get(),
@@ -47,6 +49,7 @@ export async function GET(request: Request) {
       db.collection("legalDocuments").doc("confidentialite").get(),
       db.collection("operationalPolicies").doc("data-retention").get(),
       db.collection("operationalPolicies").doc("operations").get(),
+      db.collection("operationalPolicies").doc("payments").get(),
     ]);
     const environment = {
       ...configuredEnvironment(
@@ -54,6 +57,7 @@ export async function GET(request: Request) {
         hasPublishedLegalDocument(privacy.data()),
         hasPublishedAdminPolicy(retentionPolicy.data()),
         hasPublishedAdminPolicy(operationsProcedures.data()),
+        hasPublishedAdminPolicy(paymentPolicy.data()),
       ),
       rateCardEffective: false,
     };

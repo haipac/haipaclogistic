@@ -22,12 +22,21 @@ const documents = {
       publishedAt,
     },
   },
+  paymentPolicy: {
+    published: {
+      title: "Paiements et remboursements",
+      body: "Politique validée sur les paiements, confirmations et remboursements. ".repeat(2),
+      version: 1,
+      publishedAt,
+    },
+  },
 };
 
-test("production readiness requires both legal documents and both operational policies to be published", () => {
+test("production readiness requires legal, operational, and payment policies to be published", () => {
   assert.equal(hasPublishedProductionReadinessDocuments(documents), true);
   assert.equal(hasPublishedProductionReadinessDocuments({ ...documents, conditions: undefined }), false);
   assert.equal(hasPublishedProductionReadinessDocuments({ ...documents, privacy: undefined }), false);
   assert.equal(hasPublishedProductionReadinessDocuments({ ...documents, retentionPolicy: undefined }), false);
   assert.equal(hasPublishedProductionReadinessDocuments({ ...documents, operationsProcedures: undefined }), false);
+  assert.equal(hasPublishedProductionReadinessDocuments({ ...documents, paymentPolicy: undefined }), false);
 });

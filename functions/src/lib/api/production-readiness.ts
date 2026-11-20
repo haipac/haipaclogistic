@@ -9,13 +9,15 @@ type ProductionReadinessDocuments = {
   privacy: Record<string, unknown> | undefined;
   retentionPolicy: Record<string, unknown> | undefined;
   operationsProcedures: Record<string, unknown> | undefined;
+  paymentPolicy: Record<string, unknown> | undefined;
 };
 
 export function hasPublishedProductionReadinessDocuments(documents: ProductionReadinessDocuments) {
   return hasPublishedLegalDocument(documents.conditions) &&
     hasPublishedLegalDocument(documents.privacy) &&
     hasPublishedAdminPolicy(documents.retentionPolicy) &&
-    hasPublishedAdminPolicy(documents.operationsProcedures);
+    hasPublishedAdminPolicy(documents.operationsProcedures) &&
+    hasPublishedAdminPolicy(documents.paymentPolicy);
 }
 
 export async function requireProductionReadiness() {
@@ -39,17 +41,19 @@ export async function requireProductionReadiness() {
 
   if (!isEmulator) {
     const db = getFirebaseAdminDb();
-    const [conditions, privacy, retentionPolicy, operationsProcedures] = await Promise.all([
+    const [conditions, privacy, retentionPolicy, operationsProcedures, paymentPolicy] = await Promise.all([
       db.collection("legalDocuments").doc("conditions").get(),
       db.collection("legalDocuments").doc("confidentialite").get(),
       db.collection("operationalPolicies").doc("data-retention").get(),
       db.collection("operationalPolicies").doc("operations").get(),
+      db.collection("operationalPolicies").doc("payments").get(),
     ]);
     if (!hasPublishedProductionReadinessDocuments({
       conditions: conditions.data(),
       privacy: privacy.data(),
       retentionPolicy: retentionPolicy.data(),
       operationsProcedures: operationsProcedures.data(),
+      paymentPolicy: paymentPolicy.data(),
     })) {
       throw new ApiError(503, "SERVICE_NOT_READY");
     }
