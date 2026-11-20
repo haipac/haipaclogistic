@@ -183,6 +183,34 @@ jobs:
           else
             echo '| DMARC TXT | missing |' | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Check deployed Function and scheduler metadata
+        shell: bash
+        run: |
+          set -uo pipefail
+          functions="$(gcloud functions list --gen2 --regions=us-east4 --project=haipac-7e19d --format=json 2>/dev/null || true)"
+          if [[ -z "$functions" ]] || ! printf '%s' "$functions" | jq -e 'type == "array"' >/dev/null; then
+            echo '| Cloud Functions | deployment metadata unavailable |' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            api_state="$(printf '%s' "$functions" | jq -r '[.[] | select((.name | split("/")[-1]) == "api") | .state][0] // "MISSING"')"
+            email_state="$(printf '%s' "$functions" | jq -r '[.[] | select((.name | split("/")[-1]) == "processHaipacEmailOutbox") | .state][0] // "MISSING"')"
+            echo "| HAIPAC API function (`us-east4`) | $api_state |" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "| HAIPAC email outbox function (`us-east4`) | $email_state |" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+          jobs="$(gcloud scheduler jobs list --location=us-east4 --project=haipac-7e19d --format=json 2>/dev/null || true)"
+          if [[ -z "$jobs" ]] || ! printf '%s' "$jobs" | jq -e 'type == "array"' >/dev/null; then
+            echo '| HAIPAC email scheduler | metadata unavailable |' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            job="$(printf '%s' "$jobs" | jq -c '[.[] | select((.name | split("/")[-1]) == "firebase-schedule-processHaipacEmailOutbox-us-east4")][0] // empty')"
+            if [[ -z "$job" ]]; then
+              echo '| HAIPAC email scheduler | not deployed |' | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              state="$(printf '%s' "$job" | jq -r '.state // "UNKNOWN"')"
+              schedule="$(printf '%s' "$job" | jq -r '.schedule // "UNKNOWN"')"
+              timezone="$(printf '%s' "$job" | jq -r '.timeZone // "UNKNOWN"')"
+              echo "| HAIPAC email scheduler | state=$state; schedule=$schedule; timezone=$timezone |" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
       - name: Check Firebase Hosting custom-domain and certificate state
         shell: bash
         run: |

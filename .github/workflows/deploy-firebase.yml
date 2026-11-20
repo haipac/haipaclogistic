@@ -223,3 +223,29 @@ jobs:
           public_url="${HAIPAC_PUBLIC_URL:-https://haipac-7e19d.web.app}"
           curl --fail --silent --show-error --retry 8 --retry-delay 5 "$public_url/" --output /dev/null
           curl --fail --silent --show-error --retry 8 --retry-delay 5 "$public_url/api/v1/communes" --output /dev/null
+      - name: Verify deployed Functions and email scheduler
+        shell: bash
+        run: |
+          set -euo pipefail
+          functions="$(gcloud functions list --gen2 --regions=us-east4 --project=haipac-7e19d --format=json)"
+          api_state="$(printf '%s' "$functions" | jq -r '[.[] | select((.name | split("/")[-1]) == "api") | .state][0] // "MISSING"')"
+          email_state="$(printf '%s' "$functions" | jq -r '[.[] | select((.name | split("/")[-1]) == "processHaipacEmailOutbox") | .state][0] // "MISSING"')"
+          if [[ "$api_state" != "ACTIVE" || "$email_state" != "ACTIVE" ]]; then
+            echo "Expected HAIPAC functions to be ACTIVE after deployment (api=$api_state, email=$email_state)." >&2
+            exit 1
+          fi
+
+          jobs="$(gcloud scheduler jobs list --location=us-east4 --project=haipac-7e19d --format=json)"
+          job="$(printf '%s' "$jobs" | jq -c '[.[] | select((.name | split("/")[-1]) == "firebase-schedule-processHaipacEmailOutbox-us-east4")][0] // empty')"
+          if [[ -z "$job" ]]; then
+            echo 'The HAIPAC email scheduler job was not created.' >&2
+            exit 1
+          fi
+          state="$(printf '%s' "$job" | jq -r '.state // "UNKNOWN"')"
+          schedule="$(printf '%s' "$job" | jq -r '.schedule // "UNKNOWN"')"
+          timezone="$(printf '%s' "$job" | jq -r '.timeZone // "UNKNOWN"')"
+          if [[ "$state" != "ENABLED" || "$timezone" != "America/Port-au-Prince" || ( "$schedule" != "* * * * *" && "$schedule" != "every 1 minutes" ) ]]; then
+            echo "The HAIPAC email scheduler has an unexpected configuration (state=$state, schedule=$schedule, timezone=$timezone)." >&2
+            exit 1
+          fi
+          echo 'Both HAIPAC functions are ACTIVE and the email scheduler is enabled every minute in America/Port-au-Prince.'
