@@ -200,17 +200,7 @@ jobs:
       - name: Provision the default Firebase Hosting site if needed
         run: |
           sites_json="$(npm exec -- firebase hosting:sites:list --project haipac-7e19d --json)"
-          site_exists="$(printf '%s' "$sites_json" | node -e '
-            let raw = "";
-            process.stdin.on("data", (chunk) => { raw += chunk; });
-            process.stdin.on("end", () => {
-              const payload = JSON.parse(raw);
-              const sites = payload.result?.sites ?? [];
-              const exists = sites.some((site) => site.name === "projects/haipac-7e19d/sites/haipac-7e19d");
-              process.stdout.write(exists ? "true" : "false");
-            });
-          ')
-          if [ "$site_exists" != "true" ]; then
+          if ! printf '%s\n' "$sites_json" | grep -Fq 'projects/haipac-7e19d/sites/haipac-7e19d'; then
             npm exec -- firebase hosting:sites:create haipac-7e19d --project haipac-7e19d --non-interactive
           fi
       - name: Deploy the HAIPAC frontend, API and email codebases
