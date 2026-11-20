@@ -285,3 +285,9 @@ Tant que ces éléments ne sont pas approuvés, le site peut rester une bêta d�
 - Le formulaire réutilise la route backend déjà existante. La recherche continue d’afficher uniquement les événements publics; aucun suivi de production n’a été modifié ou créé.
 - Le lien Suivi est ajouté à la navigation principale des pages publiques; les scripts statiques ajoutent `/suivi/` aux routes requises.
 - Validation locale : 20 routes requises, 27 documents HTML, liens/ressources, compilation Functions et 30 tests passent. La PR #64 est fusionnée et le déploiement bêta `44737337410` a publié le commit `6193bc020e498d040a4e37460e11a0f7be97a3cc`. `/suivi/`, les assets actualisés, `/`, `/services/` et `/api/v1/communes` répondent 200 sur le domaine public; la navigation d’accueil contient le lien Suivi.
+
+### Étoffer le Journal HAIPAC — 20 novembre 2026
+
+- Le Journal contient trois nouveaux articles détaillés : poids facturable, numéro HPL et sécurité de l’espace client. Ils s’appuient sur les règles déjà documentées et ne publient ni prix, ni zone, ni promesse logistique.
+- La page `/blog/` passe à six guides filtrables; les trois nouvelles routes sont ajoutées au validateur des routes statiques. Les pages gardent le `noindex` tant que l’indexation publique n’est pas approuvée.
+- Cette itération est en préparation et n’a pas encore été validée, fusionnée ou publiée.
