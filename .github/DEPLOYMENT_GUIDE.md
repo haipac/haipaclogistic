@@ -34,6 +34,8 @@ It verifies metadata for the five API codebase Secret Manager names without read
 
 Before the first Functions deployment, the HAIPAC project owner must configure the `gcf-artifacts` repository in `us-east4` with a cleanup policy or an explicit cleanup opt-out. The recommended Firebase default deletes deployment images older than one day; use `firebase functions:artifacts:setpolicy --project haipac-7e19d --location us-east4 --days 1 --force` to apply it. If the owner elects to retain every image, use `firebase functions:artifacts:setpolicy --project haipac-7e19d --location us-east4 --none --force` and review the resulting storage cost. The GitHub OIDC deploy identity deliberately has no repository-policy write permission. Both release workflows verify this prerequisite before changing Hosting or Functions.
 
+For a frontend-only update, run `.github/workflows/deploy-firebase-hosting-only.yml` manually from `main` after reviewing the merged commit. It builds and publishes only the static site to Hosting in `haipac-7e19d`, using the GitHub OIDC identity; it does not deploy Functions, Firestore rules/indexes or Storage rules. The build keeps legal/operational approvals and search indexing disabled. This still updates the public custom domain because `www.haipaclogistics.com` and the apex redirect share the same Hosting site. Verify the workflow commit and both the beta and `www` homepage markers before reporting publication.
+
 Use synthetic accounts and data only. Do not describe the beta as operationally ready or enter real customer information. The standard production workflow remains separate and requires all six production secrets plus a verified HAIPAC sender address.
 
 ## Build and publish
