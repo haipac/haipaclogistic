@@ -7,6 +7,7 @@ const output = path.join(root, "dist");
 const requiredRoutes = [
   "/",
   "/services/",
+  "/suivi/",
   "/a-propos/",
   "/tarifs/",
   "/contact/",

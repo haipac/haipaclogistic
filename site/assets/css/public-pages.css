@@ -175,6 +175,20 @@
 .service-capability-primary .service-capability-icon { border-color: rgba(255,255,255,.23); color: #ff9b8a; background: rgba(255,255,255,.07); }
 .service-capability-primary:hover .service-capability-icon, .service-capability-primary:focus-visible .service-capability-icon { color: #191b1d; background: #ff9b8a; }
 .service-capability-pending .service-capability-link { color: #77736f; }
+.tracking-page-section { display: flex; min-height: min(720px, 82svh); align-items: center; }
+.tracking-page .tracking-copy h1 { max-width: 650px; margin: 18px 0 0; color: #fff; font: 400 clamp(46px, 6.5vw, 82px)/.98 "Space Grotesk", sans-serif; letter-spacing: -.075em; text-wrap: balance; }
+.tracking-page .tracking-copy > p { max-width: 470px; }
+.tracking-page-points { display: grid; gap: 0; max-width: 480px; margin-top: 31px; }
+.tracking-page-points p { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; max-width: none; margin: 0; padding: 13px 0; border-top: 1px solid rgba(255,255,255,.18); color: rgba(255,255,255,.78); font-size: 12px; }
+.tracking-page-points p span { color: #ff9b8a; font: 500 11px "Space Grotesk", sans-serif; }
+.tracking-page-note { background: #f6f5f3; }
+.tracking-page-note-inner { display: grid; grid-template-columns: .7fr 1.3fr; gap: clamp(28px, 8vw, 110px); }
+.tracking-page-note h2 { max-width: 650px; margin: 0 0 14px; font: 400 clamp(32px, 4.5vw, 54px)/1.05 "Space Grotesk", sans-serif; letter-spacing: -.06em; }
+.tracking-page-note p { max-width: 620px; color: var(--page-muted); font-size: 14px; line-height: 1.8; }
+.tracking-page-note .text-link { margin-top: 12px; }
+.tracking-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.tracking-page-actions .text-link { color: #fff; font-size: 12px; font-weight: 650; text-decoration: none; }
+.tracking-page-actions .text-link:hover { color: #ffb0a5; }
 .public-faq-grid { display: grid; grid-template-columns: .7fr 1.3fr; gap: clamp(38px, 9vw, 140px); align-items: start; }
 .public-faq-grid > div:first-child h2 { margin: 16px 0 26px; font: 400 clamp(36px, 5vw, 58px)/1.05 "Space Grotesk", sans-serif; letter-spacing: -.065em; }
 .public-faq .faq-list { margin-top: 0; }
@@ -407,6 +421,8 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .team-hero-copy h1 { font-size: clamp(50px, 11vw, 76px); }
   .public-hero-media, .about-hero-media, .contact-visual { aspect-ratio: 1.35; }
   .public-intro-grid, .public-faq-grid { grid-template-columns: 1fr; gap: 20px; }
+  .tracking-page-section { min-height: 0; }
+  .tracking-page-note-inner { grid-template-columns: 1fr; gap: 20px; }
   .services-faq-layout .faq-visual, .services-faq-layout .faq-visual img { min-height: 0; }
   .services-faq-layout .faq-visual img { aspect-ratio: 1.2; }
   .public-feature, .public-feature-reverse { grid-template-columns: 1fr; gap: 25px; }
@@ -423,6 +439,8 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .weight-rule-media { aspect-ratio: 1.35; }
   .public-cta-inner { align-items: flex-start; flex-direction: column; }
   .public-cta-inner .button { width: 100%; }
+  .tracking-page-actions { align-items: flex-start; flex-direction: column; }
+  .tracking-page-actions .button { width: 100%; }
   .contact-grid { grid-template-columns: 1fr; }
   .contact-form-layout { grid-template-columns: 1fr; gap: 28px; }
   .contact-form-fields { grid-template-columns: 1fr; }

@@ -276,3 +276,10 @@ Tant que ces éléments ne sont pas approuvés, le site peut rester une bêta d�
 - `/services/` présente maintenant une grille de quatre actions correspondant aux capacités réellement exposées. Elle évite les métriques, avis clients et partenaires non vérifiés du modèle ATLANTIO, et distingue explicitement les tarifs/couverture qui restent à publier après validation.
 - La grille a des animations d’apparition, des états clavier et survol, une disposition à deux colonnes sur tablette puis une colonne sur mobile, avec prise en charge de `prefers-reduced-motion`.
 - Build Functions, build statique, 30 tests unitaires et validation des 19 routes/26 pages HTML passent localement. La PR #62 est fusionnée et la bêta `44735615458` déployée sur le commit `6d4c967255c9effd9d8b9e3af023f7c3050098e7`; les routes `/services/`, `/admin/`, `/tarifs/` et l’API communes répondent 200 sur le domaine public. Le préflight `44736061484` maintient les envois transactionnels et les approbations juridiques/opérationnelles fermés. Aucune donnée Firebase métier n’a été modifiée.
+
+### Page de suivi dédiée — 20 novembre 2026
+
+- Ajout d’une page publique `/suivi/` pour accéder directement à la recherche HPL, avec explication du format, limites de confidentialité, liens d’aide et CTA contact.
+- Le formulaire réutilise la route backend déjà existante. La recherche continue d’afficher uniquement les événements publics; aucun suivi de production n’a été modifié ou créé.
+- Le lien Suivi est ajouté à la navigation principale des pages publiques; les scripts statiques ajoutent `/suivi/` aux routes requises.
+- Validation locale : 20 routes requises, 27 documents HTML, liens/ressources, compilation Functions et 30 tests passent. La publication du nouveau parcours attend sa PR et son déploiement bêta.

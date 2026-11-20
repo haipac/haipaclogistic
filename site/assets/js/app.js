@@ -994,7 +994,7 @@ function initAdmin() {
 }
 
 const page = document.documentElement.dataset.page;
-if (page === "home") initHome();
+if (page === "home" || page === "tracking") initHome();
 if (page === "signin") initSignIn();
 if (page === "finish-signin") initFinishSignIn();
 if (page === "claim") initClaim();
