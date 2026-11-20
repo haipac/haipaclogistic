@@ -40,7 +40,7 @@ Use synthetic accounts and data only. Do not describe the beta as operationally 
 
 ### Read-only production readiness preflight
 
-Run `.github/workflows/haipac-production-preflight.yml` manually from `main` before considering a production release. It uses the production GitHub environment and HAIPAC OIDC identity to inspect required Secret Manager resource/version metadata, the Functions artifact cleanup setting, redacted production-variable status and the public `www` CNAME. It never reads secret values and does not deploy or modify Firebase, GitHub settings or DNS. Review the step logs and run summary for each blocker. A successful preflight means only that the checks ran; the release workflow still requires every documented owner approval and verified production setting.
+Run `.github/workflows/haipac-production-preflight.yml` manually from `main` before considering a production release. It uses the production GitHub environment and HAIPAC OIDC identity to inspect required Secret Manager resource/version metadata, the Functions artifact cleanup setting, redacted production-variable status, public sender/website DNS, and Firebase Hosting custom-domain host, ownership and certificate states. The domain check reports issue counts and DNS record types/actions only; it hides ACME challenge values. The workflow never reads secret values and does not deploy or modify Firebase, GitHub settings or DNS. Review the step logs and run summary for each blocker. A successful preflight means only that the checks ran; the release workflow still requires every documented owner approval and verified production setting.
 
 The default frontend build uses the Auth emulator configuration so a local build cannot silently send production sign-in links:
 

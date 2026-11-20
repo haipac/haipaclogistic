@@ -172,3 +172,50 @@ jobs:
           else
             echo '| DMARC TXT | missing |' | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Check Firebase Hosting custom-domain and certificate state
+        shell: bash
+        run: |
+          set -uo pipefail
+          token="$(gcloud auth print-access-token 2>/dev/null || true)"
+          if [[ -z "$token" ]]; then
+            echo '| Firebase custom domains | API authentication unavailable |' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          response="$(curl --silent --show-error --fail --max-time 30 \
+            -H "Authorization: Bearer $token" \
+            'https://firebasehosting.googleapis.com/v1beta1/projects/haipac-7e19d/sites/haipac-7e19d/customDomains?pageSize=100' \
+            2>/dev/null || true)"
+          unset token
+          if [[ -z "$response" ]] || ! printf '%s' "$response" | jq -e '.customDomains | type == "array"' >/dev/null; then
+            echo '| Firebase custom domains | status API unavailable or not readable |' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo
+            echo '### Firebase custom domains (status only; DNS challenge values are hidden)'
+            echo
+            echo '| Domain | Host | Ownership | Certificate | Host issues | Cert issues | DNS changes | Last DNS check |'
+            echo '| --- | --- | --- | --- | ---: | ---: | --- | --- |'
+          } >> "$GITHUB_STEP_SUMMARY"
+          count="$(printf '%s' "$response" | jq '.customDomains | length')"
+          if [[ "$count" -eq 0 ]]; then
+            echo '| none returned | — | — | — | — | — | — | — |' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          while IFS=$'\t' read -r domain host ownership cert host_issues cert_issues dns_changes dns_check_time; do
+            [[ -n "$domain" ]] || continue
+            printf '| `%s` | `%s` | `%s` | `%s` | %s | %s | %s | %s |\n' \
+              "$domain" "$host" "$ownership" "$cert" "$host_issues" "$cert_issues" "$dns_changes" "$dns_check_time" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          done < <(printf '%s' "$response" | jq -r '
+            .customDomains[] |
+            [
+              (.name | split("/")[-1]),
+              (.hostState // "unknown"),
+              (.ownershipState // "unknown"),
+              (.cert.state // "unknown"),
+              (([.issues[]?.code] | map(select(. != null)) | unique | length) | tostring),
+              (([.cert.issues[]?.code] | map(select(. != null)) | unique | length) | tostring),
+              (([.requiredDnsUpdates.discovered[]?.records[]?, .requiredDnsUpdates.desired[]?.records[]?] | map(select(.requiredAction != null and .requiredAction != "NONE") | "\(.type):\(.requiredAction)") | unique | join(", ")) // "none reported"),
+              (.requiredDnsUpdates.checkTime // "not reported")
+            ] | @tsv
+          ')
