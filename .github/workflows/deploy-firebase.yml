@@ -44,7 +44,7 @@ jobs:
             exit 0
           fi
           page="$(curl --fail --silent --show-error --retry 6 --retry-delay 5 "$public_url/")"
-          if ! grep -Fq '<title>HAIPAC Logistics — le suivi de vos colis</title>' <<< "$page"; then
+          if ! grep -Fq '<title>HAIPAC Logistics — le parcours de vos colis</title>' <<< "$page"; then
             echo "The selected custom domain is not serving the HAIPAC Hosting site yet." >&2
             exit 1
           fi
