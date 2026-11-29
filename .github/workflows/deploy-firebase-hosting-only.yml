@@ -50,6 +50,6 @@ jobs:
             page="$RUNNER_TEMP/$(printf '%s' "$domain" | sed 's#https://##; s#[^A-Za-z0-9]#-#g').html"
             curl --fail --silent --show-error --retry 8 --retry-delay 5 "$domain/" --output "$page"
             grep -Fq 'assets/css/atl-design-system.css?v=haipac-atl-20261120-10' "$page"
-            grep -Fq 'assets/css/public-pages.css?v=haipac-public-20261120-13' "$page"
+            grep -Fq 'assets/css/public-pages.css?v=haipac-public-20261128-14' "$page"
             grep -Fq 'assets/js/site-ui.js?v=haipac-atl-20261120-10' "$page"
           done

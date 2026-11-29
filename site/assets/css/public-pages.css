@@ -700,6 +700,23 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .service-template-links a, .service-template-bottom b { transition: none !important; }
 }
 
+/* Keep editorial subjects in frame on narrow screens instead of forcing banner crops. */
+.journal-image { height: auto; min-height: 0; aspect-ratio: 1.42; }
+.journal-image img { object-position: center 46%; }
+@media (max-width: 1024px) {
+  .journal-card { display: flex; flex-direction: column; }
+  .journal-image { height: auto; min-height: 0; aspect-ratio: 1.42; }
+}
+@media (max-width: 767px) {
+  .service-card, .service-card + .service-card { grid-template-columns: minmax(0, 1fr) 40px; grid-template-rows: auto auto auto; gap: 9px 13px; }
+  .service-row-media { grid-column: 1 / -1; grid-row: 1; width: 100%; margin-bottom: 5px; }
+  .service-row-media img { aspect-ratio: 1.5; }
+  .service-row-title { grid-column: 1; grid-row: 2; }
+  .service-card > p { grid-column: 1; grid-row: 3; margin-top: -2px; }
+  .service-row-arrow { grid-column: 2; grid-row: 2 / span 2; }
+  .atl-services-page .public-feature-media { aspect-ratio: 1.5; }
+}
+
 /* Compact editorial rows mirror Atlantio's service rhythm while keeping HAIPAC copy factual. */
 .atl-services-page .public-features { padding-block: clamp(68px, 8vw, 108px); background: #fff; }
 .atl-services-page .public-feature-list { gap: 0; }
