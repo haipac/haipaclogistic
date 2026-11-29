@@ -6,6 +6,7 @@ import { build } from "esbuild";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const source = path.join(root, "site");
 const output = path.join(root, "dist");
+const sharedHeaderPath = path.join(root, "scripts", "unified-header.html");
 const basePath = process.env.HAIPAC_BASE_PATH || "/";
 if (!basePath.startsWith("/") || !basePath.endsWith("/")) {
   throw new Error("HAIPAC_BASE_PATH must start and end with a slash");
@@ -96,9 +97,30 @@ const htmlFiles = await (async function walk(dir) {
   }
   return files;
 })(output);
+const sharedHeaderTemplate = await readFile(sharedHeaderPath, "utf8");
 for (const file of htmlFiles) {
   let content = (await readFile(file, "utf8")).replaceAll("%%HAIPAC_BASE_PATH%%", basePath);
   const currentRoute = routeForIndexFile(file);
+  const headerAction = currentRoute === "/compte/"
+    ? '<button id="signout-button" class="unified-header-action" type="button">Déconnexion</button>'
+    : currentRoute === "/admin/"
+      ? '<a class="unified-header-action" href="operations/">Opérations <span aria-hidden="true">↗</span></a>'
+      : currentRoute === "/operations/"
+        ? '<a class="unified-header-action" href="admin/">Administration <span aria-hidden="true">↗</span></a>'
+        : '<a class="unified-header-action" href="connexion/">Mon espace <span aria-hidden="true">↗</span></a>';
+  const sharedHeader = sharedHeaderTemplate.replace("%%HAIPAC_HEADER_ACTION%%", headerAction);
+  content = content.replace(/<header\b[^>]*class=["'][^"']*\b(?:site-header|account-header|not-found-header)\b[^"']*["'][^>]*>[\s\S]*?<\/header>/i, "");
+  content = content.replace(/<a\b[^>]*class=["'][^"']*\bauth-brand\b[^"']*["'][^>]*>[\s\S]*?<\/a>/i, "");
+  if (!content.includes("</body>")) throw new Error(`Missing closing body tag in ${path.relative(output, file)}`);
+  const skipLink = content.match(/<a\b[^>]*class=["'][^"']*\bskip-link\b[^"']*["'][^>]*>[\s\S]*?<\/a>/i);
+  if (skipLink) content = content.replace(skipLink[0], `${skipLink[0]}\n${sharedHeader}`);
+  else content = content.replace(/<body\b[^>]*>/i, (bodyTag) => `${bodyTag}\n${sharedHeader}`);
+  if (!content.includes(sharedHeader.slice(0, sharedHeader.indexOf(">") + 1))) {
+    throw new Error(`Shared header was not added to ${path.relative(output, file)}`);
+  }
+  if (!content.includes('unified-header.css')) {
+    content = content.replace("</head>", '  <link rel="stylesheet" href="assets/css/unified-header.css?v=haipac-header-20261128-1">\n</head>');
+  }
   content = content.replace(/href=(["'])#([^"']*)\1/gi, (_match, quote, fragment) =>
     `href=${quote}${basePath}${currentRoute.slice(1)}#${fragment}${quote}`,
   );

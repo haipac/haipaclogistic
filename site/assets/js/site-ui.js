@@ -1,9 +1,24 @@
-const header = document.querySelector(".site-header");
-const menuButton = header?.querySelector(".menu-toggle");
-const menu = header?.querySelector("#primary-navigation");
+const header = document.querySelector(".unified-header");
+const menuButton = header?.querySelector(".unified-menu-toggle");
+const menu = header?.querySelector("#unified-primary-navigation");
 const menuLabel = menuButton?.querySelector(".sr-only");
 const currentYear = document.querySelector("[data-current-year]");
 if (currentYear) currentYear.textContent = String(new Date().getFullYear());
+
+const basePath = new URL(document.querySelector("base")?.href || "/", window.location.href).pathname;
+const routePath = window.location.pathname.startsWith(basePath)
+  ? `/${window.location.pathname.slice(basePath.length)}`
+  : window.location.pathname;
+const normalizedRoute = routePath === "/" ? "/" : `${routePath.replace(/^\/+|\/+$/g, "")}/`;
+menu?.querySelectorAll("[data-nav-section]").forEach((link) => {
+  const section = link.dataset.navSection;
+  const sectionRoute = section === "home" ? "/" : `/${section}/`;
+  if (normalizedRoute === sectionRoute || (section !== "home" && normalizedRoute.startsWith(sectionRoute))) {
+    link.setAttribute("aria-current", "page");
+  } else {
+    link.removeAttribute("aria-current");
+  }
+});
 
 function setMenuOpen(open, { returnFocus = false } = {}) {
   if (!header || !menuButton || !menu) return;
