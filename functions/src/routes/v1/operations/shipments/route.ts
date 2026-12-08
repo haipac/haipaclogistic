@@ -27,6 +27,13 @@ export async function GET(request: Request) {
       locality: doc.get("locality"),
       addressLine: doc.get("addressLine"),
       directions: doc.get("directions"),
+      parcel: doc.get("parcel") ?? null,
+      handoff: doc.get("handoff") ? {
+        method: doc.get("handoff.method"),
+        vendorId: doc.get("handoff.vendorId"),
+        agentId: doc.get("handoff.agentId"),
+        reportedAt: doc.get("handoff.reportedAt")?.toDate?.().toISOString?.() ?? null,
+      } : null,
       createdAt: doc.get("createdAt")?.toDate?.().toISOString?.() ?? null,
     })) });
   } catch (error) { return apiFailure(error); }

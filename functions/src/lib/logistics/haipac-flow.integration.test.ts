@@ -18,6 +18,7 @@ const hmacSecret = process.env.SMARTCUT_HMAC_SECRET!;
 const quotePath = "/api/v1/quotes";
 const reservePath = "/api/v1/integrations/quotes/reserve";
 const shipmentsPath = "/api/v1/integrations/shipments";
+const handoffPath = "/api/v1/integrations/shipments/handoff";
 let communeCode = "";
 
 function signedHeaders(path: string, payload: Record<string, unknown>, idempotencyKey: string) {
@@ -161,6 +162,10 @@ test("quote, reservation, paid shipment, encrypted claim email, and retry are id
   const { quote, checkoutRef } = await createQuote(2.1);
   const quoteId = String(quote.quoteId);
   const parcel = quote.parcels![0];
+  assert.equal(parcel.lengthCm, 30);
+  assert.equal(parcel.widthCm, 20);
+  assert.equal(parcel.heightCm, 12);
+  assert.equal(parcel.realWeightKg, 2.1);
   const weight = parcel.weight as Record<string, unknown>;
   assert.equal(weight.roundedBillableWeightKg, 3);
   assert.equal(parcel.amountHtg, 120);
@@ -197,10 +202,39 @@ test("quote, reservation, paid shipment, encrypted claim email, and retry are id
     db.collection("emailOutbox").where("to", "==", "test@example.com").get(),
   ]);
   assert.equal(shipments.size, 1);
+  const savedParcel = shipments.docs[0].get("parcel") as Record<string, unknown>;
+  assert.equal(savedParcel.lengthCm, 30);
+  assert.equal(savedParcel.widthCm, 20);
+  assert.equal(savedParcel.heightCm, 12);
+  assert.equal(savedParcel.realWeightKg, 2.1);
   assert.equal(tracking.get("status"), "registered");
   assert.equal(claims.size, 1);
   assert.equal(outbox.size, 1);
   assert.equal(typeof outbox.docs[0].get("encryptedData")?.ciphertext, "string");
+
+  const handoffPayload = {
+    smartCutOrderId: orderId,
+    vendorId: "test-vendor-01",
+    actorType: "vendor",
+    actorUid: "test-vendor-01",
+    handoffMethod: "agent_pickup",
+    agentId: "test-agent-01",
+    trackingNumbers: [first.body.shipments[0].trackingNumber],
+  };
+  const handoffKey = `smartcut-handoff-${orderId}-test-vendor-01`;
+  const handoff = await postSigned<{ handoffId?: string; error?: string }>(handoffPath, handoffPayload, handoffKey);
+  assert.equal(handoff.response.status, 200, handoff.body.error || "Shipment handoff failed");
+  assert.ok(handoff.body.handoffId);
+  const handoffReplay = await postSigned<{ handoffId?: string }>(handoffPath, handoffPayload, handoffKey);
+  assert.equal(handoffReplay.response.status, 200);
+  assert.equal(handoffReplay.body.handoffId, handoff.body.handoffId);
+
+  const handoffShipment = (await db.collection("shipments").where("smartCutOrderId", "==", orderId).get()).docs[0];
+  assert.equal(handoffShipment.get("status"), "registered", "sender handoff does not imply warehouse receipt");
+  assert.equal(handoffShipment.get("handoff.method"), "agent_pickup");
+  const publicEvents = await db.collection("shipmentEvents").where("shipmentId", "==", handoffShipment.id).where("isPublic", "==", true).get();
+  assert.equal(publicEvents.size, 1);
+  assert.match(String(publicEvents.docs[0].get("publicMessage")), /vérification à l’entrepôt/);
 
   const encrypted = outbox.docs[0].get("encryptedData");
   const decipher = createDecipheriv("aes-256-gcm", Buffer.from(process.env.CLAIM_TOKEN_ENCRYPTION_KEY!, "base64"), Buffer.from(encrypted.iv, "base64url"));

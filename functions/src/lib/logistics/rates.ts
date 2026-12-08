@@ -116,6 +116,10 @@ export type QuoteParcel = ParcelMeasurements & {
 
 export type ParcelQuote = {
   packageRef: string;
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
+  realWeightKg: number;
   weight: ReturnType<typeof calculateBillableWeight>;
   zoneId: string;
   tierMethod: "first_kg_plus_additional" | "per_kg";
@@ -169,6 +173,10 @@ export function quoteParcels(
     if (!tier) throw new QuoteUnavailableError("MANUAL_QUOTE_REQUIRED");
     return {
       packageRef: parcel.packageRef,
+      lengthCm: parcel.lengthCm,
+      widthCm: parcel.widthCm,
+      heightCm: parcel.heightCm,
+      realWeightKg: parcel.realWeightKg,
       weight,
       zoneId,
       tierMethod: tier.method,

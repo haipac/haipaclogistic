@@ -119,6 +119,10 @@ export async function POST(request: Request) {
           currency: "HTG",
           parcel: {
             packageRef: parcel.packageRef,
+            lengthCm: parcel.lengthCm,
+            widthCm: parcel.widthCm,
+            heightCm: parcel.heightCm,
+            realWeightKg: parcel.realWeightKg,
             weight: parcel.weight,
           },
           destinationCommuneCode: destination.code,
