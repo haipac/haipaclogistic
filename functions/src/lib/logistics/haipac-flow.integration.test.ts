@@ -19,6 +19,7 @@ const quotePath = "/api/v1/quotes";
 const reservePath = "/api/v1/integrations/quotes/reserve";
 const shipmentsPath = "/api/v1/integrations/shipments";
 const handoffPath = "/api/v1/integrations/shipments/handoff";
+const trackingPath = "/api/v1/tracking/";
 let communeCode = "";
 
 function signedHeaders(path: string, payload: Record<string, unknown>, idempotencyKey: string) {
@@ -235,6 +236,14 @@ test("quote, reservation, paid shipment, encrypted claim email, and retry are id
   const publicEvents = await db.collection("shipmentEvents").where("shipmentId", "==", handoffShipment.id).where("isPublic", "==", true).get();
   assert.equal(publicEvents.size, 1);
   assert.match(String(publicEvents.docs[0].get("publicMessage")), /vérification à l’entrepôt/);
+  const publicTrackingResponse = await fetch(apiBaseUrl + trackingPath + first.body.shipments[0].trackingNumber, {
+    headers: { "x-forwarded-for": "198.51.100.10" },
+  });
+  assert.equal(publicTrackingResponse.status, 200);
+  const publicTracking = await publicTrackingResponse.json() as { events: Array<Record<string, unknown>> };
+  assert.equal(publicTracking.events.length, 1);
+  assert.deepEqual(Object.keys(publicTracking.events[0]).sort(), ["createdAt", "location", "message", "status"]);
+  assert.doesNotMatch(JSON.stringify(publicTracking), /recipientName|recipientPhone|recipientEmail|addressLine|actorUid|agentId|vendorId/i);
 
   const encrypted = outbox.docs[0].get("encryptedData");
   const decipher = createDecipheriv("aes-256-gcm", Buffer.from(process.env.CLAIM_TOKEN_ENCRYPTION_KEY!, "base64"), Buffer.from(encrypted.iv, "base64url"));
