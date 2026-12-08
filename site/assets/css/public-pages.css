@@ -72,6 +72,34 @@
 .footer-brand span { max-width: 270px; color: rgba(255,255,255,.62); font-size: 12px; line-height: 1.7; }
 .footer-bottom { align-items: center; }
 
+/* Shared public footer: consistent brand, clear service paths, and a compact mobile layout. */
+.pro-footer { padding: 0; color: #fff; background: #171719; }
+.pro-footer-cta { border-bottom: 1px solid rgba(255,255,255,.14); background: linear-gradient(112deg, #222224 0%, #171719 68%); }
+.pro-footer-cta-inner { display: flex; min-height: 152px; align-items: center; justify-content: space-between; gap: 28px; padding-block: 30px; }
+.pro-footer-cta-copy { max-width: 610px; }
+.pro-footer-kicker { color: #ff9b8a; font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+.pro-footer-cta h2 { margin: 8px 0 6px; color: #fff; font: 500 clamp(25px, 3vw, 36px)/1.12 "Space Grotesk", sans-serif; letter-spacing: -.045em; }
+.pro-footer-cta p { margin: 0; color: rgba(255,255,255,.66); font-size: 13px; line-height: 1.65; }
+.pro-footer-track { display: inline-flex; min-height: 48px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 17px; padding: 0 20px; border: 1px solid #ef786a; border-radius: 3px; color: #171719; background: #ff9b8a; font-size: 12px; font-weight: 700; text-decoration: none; transition: background .2s, transform .2s; }
+.pro-footer-track:hover { transform: translateY(-2px); background: #ffb1a3; }
+.pro-footer-track span { font-size: 17px; }
+.pro-footer-main { display: grid; grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(130px, .7fr)); gap: clamp(24px, 5vw, 72px); padding-block: 42px 38px; }
+.pro-footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 17px; }
+.pro-footer-logo { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
+.pro-footer-logo .unified-brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(255,255,255,.28); border-radius: 50%; color: #ff9b8a; font: 600 18px "Space Grotesk", sans-serif; }
+.pro-footer-logo > span:last-child { display: grid; gap: 3px; }
+.pro-footer-logo strong { font: 600 12px "Space Grotesk", sans-serif; letter-spacing: .11em; }
+.pro-footer-logo small { color: rgba(255,255,255,.56); font-size: 8px; letter-spacing: .2em; }
+.pro-footer-brand > p { max-width: 280px; margin: 0; color: rgba(255,255,255,.62); font-size: 12px; line-height: 1.75; }
+.pro-footer-brand > a:last-child { color: #fff; font-size: 12px; text-decoration-color: rgba(255,255,255,.35); text-underline-offset: 4px; }
+.pro-footer-nav { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.pro-footer-nav h2 { margin: 2px 0 5px; color: #fff; font: 600 10px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.pro-footer-nav a { color: rgba(255,255,255,.64); font-size: 12px; line-height: 1.5; text-decoration: none; transition: color .2s; }
+.pro-footer-nav a:hover, .pro-footer-brand > a:last-child:hover { color: #ff9b8a; }
+.pro-footer-bottom { display: flex; min-height: 57px; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.52); font-size: 10px; }
+.pro-footer-bottom a { color: rgba(255,255,255,.75); text-decoration: none; }
+.pro-footer-bottom a:hover { color: #ff9b8a; }
+
 /* Secondary public-page hero and shared section rhythm. */
 .public-page { overflow: clip; }
 .public-page h1, .public-page h2, .public-page h3 { color: var(--page-ink); }
@@ -534,6 +562,24 @@ html[data-page="public"] .primary-nav a[aria-current="page"] { color: var(--cora
   .capability-accordion-item summary, .capability-accordion-body, .capability-accordion-toggle, .capability-accordion-toggle::after, .capability-panel-copy, .capability-accordion-body figure img, .guide-card, .guide-card-link b, .journal-card, .journal-image img, .public-hero-media img, .about-hero-media img, .about-network-visual, .contact-visual img, .public-feature-media img, .about-commitment-media img, .weight-rule-media img, .readiness-grid article, .contact-topic-grid > a, .service-capability-card, .service-capability-card::after, .service-capability-icon, .service-capability-link b, .team-role-card, .team-orbit, .journal-filters button, .blog-card, .journal-empty, .article-cover img, .article-back, .article-toc a { animation: none !important; transition: none !important; }
   .about-network-visual .network-routes path, .about-network-visual .network-nodes circle { animation: none !important; stroke-dashoffset: 0; }
   .contact-form-fields input, .contact-form-fields select, .contact-form-fields textarea { scroll-margin-bottom: 20px; }
+}
+
+@media (max-width: 900px) {
+  .pro-footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 28px; }
+  .pro-footer-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .pro-footer-cta-inner { align-items: stretch; flex-direction: column; gap: 20px; padding-block: 28px; }
+  .pro-footer-track { width: 100%; }
+  .pro-footer-main { gap: 30px 18px; padding-block: 32px; }
+  .pro-footer-brand { gap: 13px; }
+  .pro-footer-nav { gap: 10px; }
+  .pro-footer-nav a { font-size: 11px; }
+  .pro-footer-bottom { align-items: flex-start; flex-direction: column; justify-content: center; gap: 6px; padding-block: 14px; }
+}
+@media (max-width: 370px) {
+  .pro-footer-main { grid-template-columns: 1fr; }
+  .pro-footer-brand { grid-column: 1; }
 }
 
 /* Shared editorial hero treatment for HAIPAC's information pages. */
