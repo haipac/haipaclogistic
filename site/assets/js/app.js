@@ -182,8 +182,7 @@ function initHome() {
   const year = document.querySelector("[data-current-year]");
   if (year) year.textContent = String(new Date().getFullYear());
   const form = element("tracking-form");
-  if (!form) return;
-  form.addEventListener("submit", async (event) => {
+  form?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const field = element("tracking-number");
     const button = form.querySelector("button[type=submit]");
@@ -213,6 +212,39 @@ function initHome() {
       button.textContent = "Rechercher";
     }
   });
+
+  const coverageStatus = element("coverage-status");
+  const coverageList = element("coverage-communes");
+  const ratesStatus = element("rates-status");
+  if (coverageStatus || coverageList) {
+    request("/v1/communes").then((payload) => {
+      const communes = Array.isArray(payload) ? payload : (payload.communes ?? payload.items ?? []);
+      const activeCommunes = communes.filter((commune) => commune && commune.active !== false && commune.isActive !== false);
+      if (!activeCommunes.length) {
+        if (coverageStatus) coverageStatus.textContent = "Aucune commune n’est actuellement activée pour la livraison HAIPAC.";
+        if (coverageList) coverageList.replaceChildren();
+        return;
+      }
+      if (coverageStatus) coverageStatus.textContent = `${activeCommunes.length} commune${activeCommunes.length === 1 ? " activée" : "s activées"} pour la livraison HAIPAC :`;
+      if (coverageList) {
+        coverageList.innerHTML = activeCommunes.map((commune) => {
+          const name = typeof commune === "string" ? commune : (commune.name ?? commune.label ?? commune.commune ?? "");
+          return name ? `<li>${escapeHtml(name)}</li>` : "";
+        }).join("");
+      }
+    }).catch(() => {
+      if (coverageStatus) coverageStatus.textContent = "La liste des communes est temporairement indisponible. Contactez HAIPAC pour confirmer une zone.";
+    });
+  }
+  if (ratesStatus) {
+    request("/v1/rates").then((payload) => {
+      ratesStatus.textContent = payload.published
+        ? "Le barème HAIPAC publié est consultable sur la page Tarifs."
+        : "Aucun barème n’est publié pour le moment. Aucun tarif ou devis réel n’est disponible.";
+    }).catch(() => {
+      ratesStatus.textContent = "Les informations tarifaires sont temporairement indisponibles.";
+    });
+  }
 }
 
 function initSignIn() {

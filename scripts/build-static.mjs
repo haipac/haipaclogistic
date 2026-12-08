@@ -107,7 +107,7 @@ for (const file of htmlFiles) {
       ? '<a class="unified-header-action" href="operations/">Opérations <span aria-hidden="true">↗</span></a>'
       : currentRoute === "/operations/"
         ? '<a class="unified-header-action" href="admin/">Administration <span aria-hidden="true">↗</span></a>'
-        : '<a class="unified-header-action" href="connexion/">Mon espace <span aria-hidden="true">↗</span></a>';
+        : '<a class="unified-header-action" href="connexion/">Se connecter / créer un compte <span aria-hidden="true">↗</span></a>';
   const sharedHeader = sharedHeaderTemplate.replace("%%HAIPAC_HEADER_ACTION%%", headerAction);
   content = content.replace(/<header\b[^>]*class=["'][^"']*\b(?:site-header|account-header|not-found-header)\b[^"']*["'][^>]*>[\s\S]*?<\/header>/i, "");
   content = content.replace(/<a\b[^>]*class=["'][^"']*\bauth-brand\b[^"']*["'][^>]*>[\s\S]*?<\/a>/i, "");
