@@ -245,6 +245,15 @@ function initHome() {
       ratesStatus.textContent = "Les informations tarifaires sont temporairement indisponibles.";
     });
   }
+
+  // Smart Cut links directly to the public tracker with ?tracking=HPL…#suivi.
+  // Accept only a complete HPL number, then reuse the same validated form flow.
+  const linkedTrackingNumber = new URLSearchParams(window.location.search).get("tracking")?.trim().toUpperCase();
+  const trackingField = element("tracking-number");
+  if (linkedTrackingNumber && /^HPL[0-9]{10}$/.test(linkedTrackingNumber) && trackingField && form) {
+    trackingField.value = linkedTrackingNumber;
+    form.requestSubmit();
+  }
 }
 
 function initSignIn() {
