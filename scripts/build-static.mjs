@@ -119,7 +119,7 @@ for (const file of htmlFiles) {
     throw new Error(`Shared header was not added to ${path.relative(output, file)}`);
   }
   if (!content.includes('unified-header.css')) {
-    content = content.replace("</head>", '  <link rel="stylesheet" href="assets/css/unified-header.css?v=haipac-header-20261128-1">\n</head>');
+    content = content.replace("</head>", '  <link rel="stylesheet" href="assets/css/unified-header.css?v=haipac-brand-20261209-1">\n</head>');
   }
   content = content.replace(/href=(["'])#([^"']*)\1/gi, (_match, quote, fragment) =>
     `href=${quote}${basePath}${currentRoute.slice(1)}#${fragment}${quote}`,
