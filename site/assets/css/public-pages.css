@@ -86,7 +86,7 @@
 .pro-footer-main { display: grid; grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(130px, .7fr)); gap: clamp(24px, 5vw, 72px); padding-block: 42px 38px; }
 .pro-footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 17px; }
 .pro-footer-logo { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
-.pro-footer-logo .unified-brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(255,255,255,.28); border-radius: 50%; color: #ff9b8a; font: 600 18px "Space Grotesk", sans-serif; }
+.pro-footer-logo .unified-brand-mark-image { display: block; width: 38px; height: 38px; flex: 0 0 auto; object-fit: contain; }
 .pro-footer-logo > span:last-child { display: grid; gap: 3px; }
 .pro-footer-logo strong { font: 600 12px "Space Grotesk", sans-serif; letter-spacing: .11em; }
 .pro-footer-logo small { color: rgba(255,255,255,.56); font-size: 8px; letter-spacing: .2em; }
