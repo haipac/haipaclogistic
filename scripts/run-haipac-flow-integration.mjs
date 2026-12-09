@@ -35,6 +35,7 @@ const testRun = spawnSync(process.execPath, [
   "tsx",
   "--test",
   "src/lib/logistics/haipac-flow.integration.test.ts",
+  "src/lib/logistics/dashboard-flow.integration.test.ts",
 ], {
   cwd: path.join(root, "functions"),
   env: process.env,

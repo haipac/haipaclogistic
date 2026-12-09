@@ -93,6 +93,8 @@ export async function POST(request: Request) {
 
     const appUrl = process.env.HAIPAC_PUBLIC_URL;
     if (!appUrl || !/^https:\/\//.test(appUrl)) throw new ApiError(503, "PUBLIC_APP_URL_NOT_CONFIGURED");
+    const dashboardSettings = await db.collection("settings").doc("dashboard").get();
+    const agencyId = typeof dashboardSettings.get("defaultAgencyId") === "string" ? dashboardSettings.get("defaultAgencyId") as string : null;
     const claimExpiresAt = Timestamp.fromMillis(Date.now() + 14 * 24 * 60 * 60 * 1000);
     const summaries = rows.map((row) => ({ packageRef: String(row.parcel.packageRef), trackingNumber: row.trackingNumber, status: "registered" }));
 
@@ -110,6 +112,7 @@ export async function POST(request: Request) {
         const parcel = row.parcel;
         transaction.create(row.shipmentRef, {
           trackingNumber: row.trackingNumber,
+          ...(agencyId ? { agencyId } : {}),
           smartCutOrderId: input.smartCutOrderId,
           checkoutRef: input.checkoutRef,
           quoteId: input.quoteId,
@@ -124,6 +127,7 @@ export async function POST(request: Request) {
           destinationCommuneCode: destination.code,
           destinationName: destination.name,
           destinationDepartmentCode: destination.departmentCode,
+          destinationDepartmentName: destination.departmentName,
           locality: input.locality,
           addressLine: input.addressLine,
           directions: input.directions,

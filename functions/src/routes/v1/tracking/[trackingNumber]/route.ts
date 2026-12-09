@@ -16,8 +16,8 @@ export async function GET(request: Request, context: { params: Promise<{ trackin
     if (!tracking.exists) throw new ApiError(404, "TRACKING_NOT_FOUND");
     const shipment = await db.collection("shipments").doc(String(tracking.get("shipmentId"))).get();
     if (!shipment.exists) throw new ApiError(404, "TRACKING_NOT_FOUND");
-    const status = String(shipment.get("status")) as ShipmentStatus;
-    if (!Object.hasOwn(STATUS_LABELS, status)) throw new ApiError(503, "TRACKING_STATUS_INVALID");
+    const status = String(tracking.get("status") ?? shipment.get("status")) as ShipmentStatus | "pickup_available";
+    if (status !== "pickup_available" && !Object.hasOwn(STATUS_LABELS, status)) throw new ApiError(503, "TRACKING_STATUS_INVALID");
     const events = await db.collection("shipmentEvents")
       .where("shipmentId", "==", shipment.id)
       .where("isPublic", "==", true)
@@ -26,10 +26,10 @@ export async function GET(request: Request, context: { params: Promise<{ trackin
       .get();
     return jsonOk({
       trackingNumber,
-      status: STATUS_LABELS[status],
+      status: status === "pickup_available" ? "Disponible pour retrait à l’agence" : STATUS_LABELS[status],
       updatedAt: tracking.get("updatedAt")?.toDate?.().toISOString?.() ?? null,
       events: events.docs.map((event) => ({
-        status: STATUS_LABELS[event.get("status") as ShipmentStatus] ?? "Mise à jour",
+        status: event.get("status") === "pickup_available" ? "Disponible pour retrait à l’agence" : STATUS_LABELS[event.get("status") as ShipmentStatus] ?? "Mise à jour",
         location: typeof event.get("locationLabel") === "string" ? event.get("locationLabel") : null,
         message: typeof event.get("publicMessage") === "string" ? event.get("publicMessage") : null,
         createdAt: event.get("createdAt")?.toDate?.().toISOString?.() ?? null,

@@ -27,6 +27,15 @@ import * as adminRateCard from "./routes/v1/admin/rate-cards/[version]/route";
 import * as activateRateCard from "./routes/v1/admin/rate-cards/[version]/activate/route";
 import * as adminUserRole from "./routes/v1/admin/users/[uid]/role/route";
 import * as emailOutbox from "./routes/v1/internal/process-email-outbox/route";
+import * as dashboardProfile from "./routes/v1/dashboard/profile/route";
+import * as dashboardShipments from "./routes/v1/dashboard/shipments/route";
+import * as dashboardLocations from "./routes/v1/dashboard/locations/route";
+import * as dashboardMovements from "./routes/v1/dashboard/movements/route";
+import * as dashboardCouriers from "./routes/v1/dashboard/couriers/route";
+import * as dashboardShipmentActions from "./routes/v1/dashboard/shipments/[trackingNumber]/actions/route";
+import * as adminAgencies from "./routes/v1/admin/agencies/route";
+import * as adminAgencyInvitations from "./routes/v1/admin/agencies/[agencyId]/invitations/route";
+import * as assignAgencyShipments from "./routes/v1/admin/agencies/[agencyId]/assign-existing/route";
 
 type Route = {
   method: string;
@@ -36,6 +45,32 @@ type Route = {
 };
 
 const routes: Route[] = [
+  { method: "GET", pattern: /^\/v1\/dashboard\/profile$/, handle: (request) => dashboardProfile.GET(request) },
+  { method: "GET", pattern: /^\/v1\/dashboard\/shipments$/, handle: (request) => dashboardShipments.GET(request) },
+  { method: "GET", pattern: /^\/v1\/dashboard\/locations$/, handle: (request) => dashboardLocations.GET(request) },
+  { method: "POST", pattern: /^\/v1\/dashboard\/locations$/, handle: (request) => dashboardLocations.POST(request) },
+  { method: "GET", pattern: /^\/v1\/dashboard\/movements$/, handle: (request) => dashboardMovements.GET(request) },
+  { method: "GET", pattern: /^\/v1\/dashboard\/couriers$/, handle: (request) => dashboardCouriers.GET(request) },
+  { method: "GET", pattern: /^\/v1\/admin\/agencies$/, handle: (request) => adminAgencies.GET(request) },
+  { method: "POST", pattern: /^\/v1\/admin\/agencies$/, handle: (request) => adminAgencies.POST(request) },
+  {
+    method: "POST",
+    pattern: /^\/v1\/admin\/agencies\/([^/]+)\/invitations$/,
+    paramNames: ["agencyId"],
+    handle: (request, params) => adminAgencyInvitations.POST(request, { params: Promise.resolve({ agencyId: params.agencyId }) }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/v1\/admin\/agencies\/([^/]+)\/assign-existing$/,
+    paramNames: ["agencyId"],
+    handle: (request, params) => assignAgencyShipments.POST(request, { params: Promise.resolve({ agencyId: params.agencyId }) }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/v1\/dashboard\/shipments\/([^/]+)\/([^/]+)$/,
+    paramNames: ["trackingNumber", "action"],
+    handle: (request, params) => dashboardShipmentActions.POST(request, { params: Promise.resolve({ trackingNumber: params.trackingNumber, action: params.action }) }),
+  },
   { method: "GET", pattern: /^\/v1\/account$/, handle: (request) => account.GET(request) },
   { method: "POST", pattern: /^\/v1\/account$/, handle: (request) => account.POST(request) },
   { method: "PATCH", pattern: /^\/v1\/account\/profile$/, handle: (request) => accountProfile.PATCH(request) },
@@ -136,6 +171,7 @@ const allowedOrigins = new Set([
   "https://haipac-7e19d.firebaseapp.com",
   "https://www.haipaclogistics.com",
   "https://haipaclogistics.com",
+  "https://haipac.github.io",
   "http://localhost:5500",
   "http://127.0.0.1:5500",
 ]);
