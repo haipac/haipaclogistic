@@ -48,6 +48,20 @@ test("API preflight allows only configured HAIPAC origins", async () => {
   assert.equal(allowed.headers.get("access-control-allow-origin"), "https://haipac-7e19d.web.app");
   assert.match(allowed.headers.get("access-control-allow-headers") ?? "", /authorization/i);
 
+  const githubPages = await handleApiRequest(
+    new Request("https://haipac-api.example.test/api/v1/dashboard/profile", {
+      method: "OPTIONS",
+      headers: {
+        origin: "https://haipac.github.io",
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "authorization,content-type",
+      },
+    }),
+  );
+  assert.equal(githubPages.status, 204);
+  assert.equal(githubPages.headers.get("access-control-allow-origin"), "https://haipac.github.io");
+  assert.match(githubPages.headers.get("access-control-allow-methods") ?? "", /GET/);
+
   const denied = await handleApiRequest(
     new Request("https://haipac-api.example.test/api/v1/communes", {
       method: "OPTIONS",

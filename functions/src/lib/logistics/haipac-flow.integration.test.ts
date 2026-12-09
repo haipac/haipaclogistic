@@ -88,7 +88,7 @@ function shipmentPayload(quoteId: string, checkoutRef: string, smartCutOrderId: 
     checkoutRef,
     smartCutOrderId,
     recipientName: "Test Recipient",
-    recipientEmail: "test@example.com",
+    recipientEmail: `test-${smartCutOrderId}@example.com`,
     recipientPhone: "+50937000000",
     destinationCommuneCode: communeCode,
     locality: "Port-au-Prince",
@@ -193,8 +193,8 @@ test("quote, reservation, paid shipment, encrypted claim email, and retry are id
   const [shipments, tracking, claims, outbox] = await Promise.all([
     db.collection("shipments").where("smartCutOrderId", "==", orderId).get(),
     db.collection("tracking").doc(first.body.shipments[0].trackingNumber).get(),
-    db.collection("claimTokens").where("recipientEmail", "==", "test@example.com").get(),
-    db.collection("emailOutbox").where("to", "==", "test@example.com").get(),
+    db.collection("claimTokens").where("recipientEmail", "==", `test-${orderId}@example.com`).get(),
+    db.collection("emailOutbox").where("to", "==", `test-${orderId}@example.com`).get(),
   ]);
   assert.equal(shipments.size, 1);
   assert.equal(tracking.get("status"), "registered");
