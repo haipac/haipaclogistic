@@ -14,6 +14,14 @@ const runtime = window.HAIPAC_CONFIG ?? {};
 const appBase = document.querySelector("base")?.href ?? `${window.location.origin}/`;
 const API_BASE_URL = runtime.apiBaseUrl || "/api/";
 const CLAIM_TOKEN_KEY = "haipacClaimToken";
+const TRACKING_STEPS = [
+  { code: "registered", labels: ["Enregistré", "Expédition enregistrée"], label: "Expédition enregistrée", description: "Les informations de la commande sont enregistrées; nous attendons le colis." },
+  { code: "received", labels: ["Reçu par HAIPAC", "Colis pris en charge"], label: "Colis pris en charge", description: "Le colis a été reçu par HAIPAC." },
+  { code: "in_transit", labels: ["En transit"], label: "En transit", description: "Le colis est en route vers sa destination." },
+  { code: "out_for_delivery", labels: ["En cours de livraison"], label: "En cours de livraison", description: "Le colis est en cours de livraison au destinataire." },
+  { code: "delivered", labels: ["Livré"], label: "Livré", description: "La livraison du colis est confirmée." },
+];
+const TERMINAL_TRACKING_LABELS = new Set(["Une vérification est nécessaire", "Retourné", "Annulé"]);
 
 function appUrl(path = "") {
   return new URL(path, appBase).toString();
@@ -202,7 +210,17 @@ function initHome() {
       const payload = await request(`/v1/tracking/${encodeURIComponent(trackingNumber)}`);
       setStatus(status, "Suivi trouvé.", "is-success");
       const events = Array.isArray(payload.events) ? payload.events : [];
-      resultArea.innerHTML = `<div class="tracking-result-block"><div class="tracking-result"><span aria-hidden="true">●</span><strong>${escapeHtml(payload.status)}</strong></div><ol class="public-tracking-events">${events.map((item) => `<li><span class="event-marker" aria-hidden="true"></span><div><strong>${escapeHtml(item.status)}</strong>${item.location ? `<small>${escapeHtml(item.location)}</small>` : ""}${item.message ? `<p>${escapeHtml(item.message)}</p>` : ""}${item.createdAt ? `<time datetime="${escapeHtml(item.createdAt)}">${escapeHtml(formatDate(item.createdAt, true))}</time>` : ""}</div></li>`).join("")}</ol>${!events.length && payload.updatedAt ? `<p class="tracking-help">Dernière mise à jour : ${escapeHtml(formatDate(payload.updatedAt, true))}</p>` : ""}</div>`;
+      const currentStatus = String(payload.status ?? events[0]?.status ?? "");
+      const currentStep = TRACKING_STEPS.findIndex((step) => step.code === payload.statusCode || step.labels.includes(currentStatus));
+      const lastUpdated = payload.updatedAt ? formatDate(payload.updatedAt, true) : "En attente";
+      const progress = TERMINAL_TRACKING_LABELS.has(currentStatus)
+        ? `<p class="tracking-exception">${escapeHtml(events[0]?.message || currentStatus)}</p>`
+        : `<ol class="tracking-steps" aria-label="Étapes de livraison">${TRACKING_STEPS.map((step, index) => {
+          const complete = currentStep >= 0 && index < currentStep;
+          const current = index === currentStep;
+          return `<li class="${current ? "is-current" : complete ? "is-complete" : ""}"${current ? ' aria-current="step"' : ""}><span class="tracking-step-marker" aria-hidden="true">${complete ? "✓" : index + 1}</span><strong>${step.label}</strong><small>${step.description}</small></li>`;
+        }).join("")}</ol>`;
+      resultArea.innerHTML = `<div class="tracking-result-block"><div class="tracking-result"><span aria-hidden="true">●</span><strong>${escapeHtml(currentStatus)}</strong><span class="tracking-number-result">${escapeHtml(payload.trackingNumber || trackingNumber)}</span></div>${progress}<p class="tracking-last-updated">Dernière mise à jour : ${escapeHtml(lastUpdated)}</p>${events.length ? `<details class="tracking-history"><summary>Historique du colis</summary><ol class="public-tracking-events">${events.map((item) => `<li><span class="event-marker" aria-hidden="true"></span><div><strong>${escapeHtml(item.status)}</strong>${item.location ? `<small>${escapeHtml(item.location)}</small>` : ""}${item.message ? `<p>${escapeHtml(item.message)}</p>` : ""}${item.createdAt ? `<time datetime="${escapeHtml(item.createdAt)}">${escapeHtml(formatDate(item.createdAt, true))}</time>` : ""}</div></li>`).join("")}</ol></details>` : ""}</div>`;
     } catch (error) {
       setStatus(status, error.status === 404
         ? "Aucun suivi ne correspond à ce numéro."

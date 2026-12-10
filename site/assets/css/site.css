@@ -1195,6 +1195,26 @@ html[data-page="home"] .hero-copy h1 { text-transform: uppercase; }
 .service-row-media img { border-radius: 14px; }
 .service-row-arrow span { font-size: 0; }
 .service-row-arrow span::after { content: "→"; font-size: 20px; line-height: 1; }
+.tracking-number-result { margin-left: auto; color: var(--muted); font-size: 10px; }
+.tracking-steps { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 22px 0 0; padding: 0; }
+.tracking-steps::before { content: ""; position: absolute; top: 14px; left: 10%; right: 10%; height: 2px; background: #e1e9e8; }
+.tracking-steps li { position: relative; display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 0; text-align: center; color: var(--muted); }
+.tracking-step-marker { z-index: 1; display: grid; place-items: center; width: 29px; height: 29px; border: 2px solid #dce6e4; border-radius: 50%; background: #fff; color: #81918f; font-size: 11px; font-weight: 700; }
+.tracking-steps li.is-complete .tracking-step-marker, .tracking-steps li.is-current .tracking-step-marker { border-color: var(--teal); background: var(--teal); color: #fff; }
+.tracking-steps li.is-current strong { color: var(--teal-dark); }
+.tracking-steps li strong { max-width: 130px; color: var(--ink-soft); font-size: 10px; line-height: 1.35; }
+.tracking-steps li small { max-width: 135px; color: var(--muted); font-size: 9px; line-height: 1.45; }
+.tracking-last-updated { margin: 19px 0 0; color: var(--muted); font-size: 10px; }
+.tracking-exception { margin: 16px 0 0; padding: 12px 14px; border-radius: 9px; background: #fff4ed; color: #8c3e2f; font-size: 11px; line-height: 1.5; }
+.tracking-history { margin-top: 14px; border-top: 1px solid #e7eeee; padding-top: 11px; }
+.tracking-history summary { color: var(--ink-soft); cursor: pointer; font-size: 10px; font-weight: 700; }
+@media (max-width: 680px) {
+  .tracking-steps { gap: 3px; margin-inline: -4px; }
+  .tracking-steps::before { left: 9%; right: 9%; }
+  .tracking-steps li { gap: 6px; }
+  .tracking-step-marker { width: 25px; height: 25px; font-size: 10px; }
+  .tracking-steps li strong, .tracking-steps li small { font-size: 8px; overflow-wrap: anywhere; }
+}
 @media (max-width: 680px) {
   .hero-section { z-index: 3; }
   .menu-toggle { border: 1px solid rgba(255,255,255,.16); border-radius: 50%; background: rgba(20,20,20,.84); color: #fff; }

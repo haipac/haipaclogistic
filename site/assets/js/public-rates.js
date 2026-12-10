@@ -97,8 +97,9 @@ function renderPublishedRates(data) {
 
 async function loadPublishedRates() {
   try {
-    const baseUrl = document.querySelector("base")?.href || `${window.location.origin}/`;
-    const response = await fetch(new URL("api/v1/rates", baseUrl), {
+    const apiBaseUrl = window.HAIPAC_CONFIG?.apiBaseUrl || "/api/";
+    const normalizedApiBase = new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : `${apiBaseUrl}/`, window.location.origin);
+    const response = await fetch(new URL("v1/rates", normalizedApiBase), {
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
