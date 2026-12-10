@@ -9,6 +9,7 @@ import * as quotes from "./routes/v1/quotes/route";
 import * as tracking from "./routes/v1/tracking/[trackingNumber]/route";
 import * as quoteReserve from "./routes/v1/integrations/quotes/reserve/route";
 import * as integrationShipments from "./routes/v1/integrations/shipments/route";
+import * as integrationShipmentHandoff from "./routes/v1/integrations/shipments/handoff/route";
 import * as operationsShipments from "./routes/v1/operations/shipments/route";
 import * as operationsShipment from "./routes/v1/operations/shipments/[trackingNumber]/route";
 import * as deliverShipment from "./routes/v1/operations/shipments/[trackingNumber]/deliver/route";
@@ -59,6 +60,7 @@ const routes: Route[] = [
   },
   { method: "POST", pattern: /^\/v1\/integrations\/quotes\/reserve$/, handle: (request) => quoteReserve.POST(request) },
   { method: "POST", pattern: /^\/v1\/integrations\/shipments$/, handle: (request) => integrationShipments.POST(request) },
+  { method: "POST", pattern: /^\/v1\/integrations\/shipments\/handoff$/, handle: (request) => integrationShipmentHandoff.POST(request) },
   { method: "GET", pattern: /^\/v1\/operations\/shipments$/, handle: (request) => operationsShipments.GET(request) },
   {
     method: "PATCH",
