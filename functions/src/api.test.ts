@@ -13,6 +13,45 @@ test("API rejects unsupported methods for known routes", async () => {
   const response = await handleApiRequest(new Request("https://haipac-api.example.test/api/v1/communes", { method: "POST" }));
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("allow"), "GET");
+
+  const handoff = await handleApiRequest(new Request("https://haipac-api.example.test/api/v1/integrations/shipments/handoff"));
+  assert.equal(handoff.status, 405);
+  assert.equal(handoff.headers.get("allow"), "POST");
+});
+
+test("shipment handoffs remain closed until production legal and operations approval", async () => {
+  const previous = {
+    firestoreEmulator: process.env.FIRESTORE_EMULATOR_HOST,
+    authEmulator: process.env.FIREBASE_AUTH_EMULATOR_HOST,
+    functionsEmulator: process.env.FUNCTIONS_EMULATOR,
+    legal: process.env.LEGAL_CONTENT_APPROVED,
+    operations: process.env.OPERATIONS_READY,
+  };
+  delete process.env.FIRESTORE_EMULATOR_HOST;
+  delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  delete process.env.FUNCTIONS_EMULATOR;
+  process.env.LEGAL_CONTENT_APPROVED = "false";
+  process.env.OPERATIONS_READY = "false";
+  try {
+    const response = await handleApiRequest(new Request("https://haipac-api.example.test/api/v1/integrations/shipments/handoff", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    }));
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "SERVICE_NOT_READY" });
+  } finally {
+    if (previous.firestoreEmulator === undefined) delete process.env.FIRESTORE_EMULATOR_HOST;
+    else process.env.FIRESTORE_EMULATOR_HOST = previous.firestoreEmulator;
+    if (previous.authEmulator === undefined) delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+    else process.env.FIREBASE_AUTH_EMULATOR_HOST = previous.authEmulator;
+    if (previous.functionsEmulator === undefined) delete process.env.FUNCTIONS_EMULATOR;
+    else process.env.FUNCTIONS_EMULATOR = previous.functionsEmulator;
+    if (previous.legal === undefined) delete process.env.LEGAL_CONTENT_APPROVED;
+    else process.env.LEGAL_CONTENT_APPROVED = previous.legal;
+    if (previous.operations === undefined) delete process.env.OPERATIONS_READY;
+    else process.env.OPERATIONS_READY = previous.operations;
+  }
 });
 
 test("admin policy endpoints require an authenticated admin before reading or writing", async () => {

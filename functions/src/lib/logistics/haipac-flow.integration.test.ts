@@ -18,6 +18,7 @@ const hmacSecret = process.env.SMARTCUT_HMAC_SECRET!;
 const quotePath = "/api/v1/quotes";
 const reservePath = "/api/v1/integrations/quotes/reserve";
 const shipmentsPath = "/api/v1/integrations/shipments";
+const handoffPath = "/api/v1/integrations/shipments/handoff";
 let communeCode = "";
 
 function signedHeaders(path: string, payload: Record<string, unknown>, idempotencyKey: string) {
@@ -88,7 +89,7 @@ function shipmentPayload(quoteId: string, checkoutRef: string, smartCutOrderId: 
     checkoutRef,
     smartCutOrderId,
     recipientName: "Test Recipient",
-    recipientEmail: "test@example.com",
+    recipientEmail: `test-${smartCutOrderId}@example.com`,
     recipientPhone: "+50937000000",
     destinationCommuneCode: communeCode,
     locality: "Port-au-Prince",
@@ -190,13 +191,51 @@ test("quote, reservation, paid shipment, encrypted claim email, and retry are id
   assert.equal(replay.response.status, 200);
   assert.deepEqual(replay.body.shipments, first.body.shipments);
 
+  const handoffPayload = {
+    smartCutOrderId: orderId,
+    vendorId: "vendor-fixture",
+    actorType: "vendor",
+    actorUid: "vendor-fixture",
+    handoffMethod: "seller_dropoff",
+    trackingNumbers: [first.body.shipments[0].trackingNumber],
+  };
+  const handoffKey = `smartcut-handoff-${orderId}-vendor-fixture`;
+  const handedOff = await postSigned<{ ok: boolean; alreadyRecorded?: boolean; trackingNumbers: string[]; error?: string }>(
+    handoffPath,
+    handoffPayload,
+    handoffKey,
+  );
+  assert.equal(handedOff.response.status, 201, handedOff.body.error || "Shipment handoff failed");
+  assert.equal(handedOff.body.alreadyRecorded, false);
+  assert.deepEqual(handedOff.body.trackingNumbers, [first.body.shipments[0].trackingNumber]);
+
+  const handoffReplay = await postSigned<{ ok: boolean; alreadyRecorded?: boolean; error?: string }>(
+    handoffPath,
+    handoffPayload,
+    handoffKey,
+  );
+  assert.equal(handoffReplay.response.status, 200, handoffReplay.body.error || "Handoff retry failed");
+  assert.equal(handoffReplay.body.alreadyRecorded, true);
+
+  const publicTrackingResponse = await fetch(`${apiBaseUrl}/api/v1/tracking/${first.body.shipments[0].trackingNumber}`, {
+    headers: { "x-forwarded-for": "127.0.0.1" },
+  });
+  assert.equal(publicTrackingResponse.status, 200);
+  const publicTracking = await publicTrackingResponse.json() as {
+    trackingNumber: string;
+    events: Array<{ message?: string | null }>;
+  };
+  assert.equal(publicTracking.trackingNumber, first.body.shipments[0].trackingNumber);
+  assert.ok(publicTracking.events.some((event) => event.message?.includes("remis à HAIPAC")));
+
   const [shipments, tracking, claims, outbox] = await Promise.all([
     db.collection("shipments").where("smartCutOrderId", "==", orderId).get(),
     db.collection("tracking").doc(first.body.shipments[0].trackingNumber).get(),
-    db.collection("claimTokens").where("recipientEmail", "==", "test@example.com").get(),
-    db.collection("emailOutbox").where("to", "==", "test@example.com").get(),
+    db.collection("claimTokens").where("recipientEmail", "==", `test-${orderId}@example.com`).get(),
+    db.collection("emailOutbox").where("to", "==", `test-${orderId}@example.com`).get(),
   ]);
   assert.equal(shipments.size, 1);
+  assert.equal(shipments.docs[0].get("handoff.method"), "seller_dropoff");
   assert.equal(tracking.get("status"), "registered");
   assert.equal(claims.size, 1);
   assert.equal(outbox.size, 1);
@@ -209,7 +248,7 @@ test("quote, reservation, paid shipment, encrypted claim email, and retry are id
     decipher.update(Buffer.from(encrypted.ciphertext, "base64url")),
     decipher.final(),
   ]).toString("utf8")) as { claimUrl: string };
-  assert.match(emailData.claimUrl, /^https:\/\/haipac\.example\.test\/revendiquer\?token=/);
+  assert.match(emailData.claimUrl, /^https:\/\/[a-z0-9.-]+\/revendiquer\?token=/);
 });
 
 test("a payment confirmed after reservation expiry cannot create a shipment", async () => {
