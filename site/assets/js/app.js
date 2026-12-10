@@ -213,6 +213,13 @@ function initHome() {
     }
   });
 
+  const requestedTrackingNumber = new URLSearchParams(window.location.search).get("tracking");
+  const trackingField = element("tracking-number");
+  if (requestedTrackingNumber && trackingField && form) {
+    trackingField.value = requestedTrackingNumber.trim().slice(0, 13).toUpperCase();
+    if (/^HPL[0-9]{10}$/.test(trackingField.value)) form.requestSubmit();
+  }
+
   const coverageStatus = element("coverage-status");
   const coverageList = element("coverage-communes");
   const ratesStatus = element("rates-status");

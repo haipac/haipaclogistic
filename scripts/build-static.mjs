@@ -82,7 +82,10 @@ function routeForIndexFile(file) {
 }
 
 await rm(output, { recursive: true, force: true });
-await cp(source, output, { recursive: true });
+await cp(source, output, {
+  recursive: true,
+  filter: (sourcePath) => path.extname(sourcePath).toLowerCase() !== ".md",
+});
 await writeFile(path.join(output, ".nojekyll"), "");
 await mkdir(path.join(output, "assets", "js"), { recursive: true });
 const htmlFiles = await (async function walk(dir) {

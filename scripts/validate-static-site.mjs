@@ -56,6 +56,17 @@ async function collectHtml(directory) {
   return files;
 }
 
+async function collectMarkdown(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...await collectMarkdown(fullPath));
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) files.push(fullPath);
+  }
+  return files;
+}
+
 function localPathFor(url) {
   let pathname = decodeURIComponent(url.pathname);
   if (basePrefix) {
@@ -82,6 +93,11 @@ async function resolveLocal(url) {
 
 if (!(await exists(path.join(output, "index.html")))) {
   throw new Error("dist/index.html is missing; run npm run build first");
+}
+
+const markdownFiles = await collectMarkdown(output);
+if (markdownFiles.length) {
+  throw new Error(`Markdown files must not be published: ${markdownFiles.map((file) => path.relative(output, file)).join(", ")}`);
 }
 
 for (const route of requiredRoutes) {
