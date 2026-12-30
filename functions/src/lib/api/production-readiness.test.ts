@@ -43,7 +43,10 @@ test("production readiness requires legal, operational, and payment policies to 
 
 test("beta quote allowlist matches only the configured account email", () => {
   assert.equal(isAllowedBetaQuoteEmail("junioralfredt@gmail.com", "JUNIORALFREDT@gmail.com"), true);
+  assert.equal(isAllowedBetaQuoteEmail("smartcutconnect509@gmail.com", "junioralfredt@gmail.com, smartcutconnect509@gmail.com"), true);
+  assert.equal(isAllowedBetaQuoteEmail(" SMARTCUTCONNECT509@gmail.com ", "junioralfredt@gmail.com; smartcutconnect509@gmail.com"), true);
   assert.equal(isAllowedBetaQuoteEmail("other@example.com", "junioralfredt@gmail.com"), false);
+  assert.equal(isAllowedBetaQuoteEmail("smartcutconnect509@gmail.com", "junioralfredt@gmail.com"), false);
   assert.equal(isAllowedBetaQuoteEmail("junioralfredt@gmail.com", ""), false);
   assert.equal(isAllowedBetaQuoteEmail(undefined, "junioralfredt@gmail.com"), false);
 });

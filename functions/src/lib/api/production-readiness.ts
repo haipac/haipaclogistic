@@ -22,8 +22,10 @@ export function hasPublishedProductionReadinessDocuments(documents: ProductionRe
 
 export function isAllowedBetaQuoteEmail(requestedEmail: unknown, configuredEmail: unknown) {
   const requested = typeof requestedEmail === "string" ? requestedEmail.trim().toLowerCase() : "";
-  const configured = typeof configuredEmail === "string" ? configuredEmail.trim().toLowerCase() : "";
-  return Boolean(requested && configured && requested === configured);
+  const configured = typeof configuredEmail === "string"
+    ? configuredEmail.split(/[;,\n]+/).map((email) => email.trim().toLowerCase()).filter(Boolean)
+    : [];
+  return Boolean(requested && configured.includes(requested));
 }
 
 /**
