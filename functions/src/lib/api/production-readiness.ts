@@ -20,6 +20,21 @@ export function hasPublishedProductionReadinessDocuments(documents: ProductionRe
     hasPublishedAdminPolicy(documents.paymentPolicy);
 }
 
+export function isAllowedBetaQuoteEmail(requestedEmail: unknown, configuredEmail: unknown) {
+  const requested = typeof requestedEmail === "string" ? requestedEmail.trim().toLowerCase() : "";
+  const configured = typeof configuredEmail === "string" ? configuredEmail.trim().toLowerCase() : "";
+  return Boolean(requested && configured && requested === configured);
+}
+
+/**
+ * The beta exception is intentionally quote-only. Reservation, shipment, and
+ * payment routes continue to call requireProductionReadiness directly.
+ */
+export async function requireQuoteReadiness(buyerEmail: string) {
+  if (isAllowedBetaQuoteEmail(buyerEmail, process.env.HAIPAC_BETA_QUOTE_TEST_EMAIL)) return;
+  await requireProductionReadiness();
+}
+
 export async function requireProductionReadiness() {
   const projectId = process.env.GCLOUD_PROJECT ?? process.env.GCP_PROJECT ?? process.env.FIREBASE_PROJECT_ID;
   const isEmulator = Boolean(

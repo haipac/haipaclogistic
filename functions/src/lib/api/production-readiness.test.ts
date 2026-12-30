@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasPublishedProductionReadinessDocuments } from "./production-readiness";
+import { hasPublishedProductionReadinessDocuments, isAllowedBetaQuoteEmail } from "./production-readiness";
 
 const publishedAt = { toDate: () => new Date("2026-11-17T12:00:00.000Z") };
 const documents = {
@@ -39,4 +39,11 @@ test("production readiness requires legal, operational, and payment policies to 
   assert.equal(hasPublishedProductionReadinessDocuments({ ...documents, retentionPolicy: undefined }), false);
   assert.equal(hasPublishedProductionReadinessDocuments({ ...documents, operationsProcedures: undefined }), false);
   assert.equal(hasPublishedProductionReadinessDocuments({ ...documents, paymentPolicy: undefined }), false);
+});
+
+test("beta quote allowlist matches only the configured account email", () => {
+  assert.equal(isAllowedBetaQuoteEmail("junioralfredt@gmail.com", "JUNIORALFREDT@gmail.com"), true);
+  assert.equal(isAllowedBetaQuoteEmail("other@example.com", "junioralfredt@gmail.com"), false);
+  assert.equal(isAllowedBetaQuoteEmail("junioralfredt@gmail.com", ""), false);
+  assert.equal(isAllowedBetaQuoteEmail(undefined, "junioralfredt@gmail.com"), false);
 });

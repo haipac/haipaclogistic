@@ -8,10 +8,11 @@ import { getActiveCommune, zoneBetween } from "@/lib/logistics/coverage";
 import { quoteParcels, type RateCard } from "@/lib/logistics/rates";
 import { sha256 } from "@/lib/security/secrets";
 import { getIdempotencyKey, verifySmartCutRequest } from "@/lib/integrations/smartcut-signature";
-import { requireProductionReadiness } from "@/lib/api/production-readiness";
+import { requireQuoteReadiness } from "@/lib/api/production-readiness";
 
 
 const QuoteRequestSchema = z.object({
+  buyerEmail: z.string().trim().email().max(254).optional(),
   checkoutRef: z.string().trim().min(16).max(100),
   destinationCommuneCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{2,40}$/),
   parcels: z.array(z.object({
@@ -44,7 +45,6 @@ function quoteDto(data: DocumentData) {
 
 export async function POST(request: Request) {
   try {
-    await requireProductionReadiness();
     if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) throw new ApiError(415, "JSON_REQUIRED");
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > 64 * 1024) throw new ApiError(413, "REQUEST_TOO_LARGE");
@@ -55,6 +55,7 @@ export async function POST(request: Request) {
     const parsed = QuoteRequestSchema.safeParse(input);
     if (!parsed.success) throw new ApiError(400, "QUOTE_REQUEST_INVALID");
     const value = parsed.data;
+    await requireQuoteReadiness(value.buyerEmail ?? "");
     const db = getFirebaseAdminDb();
 
     const idempotencyRef = db.collection("integrationIdempotency").doc(`quote_${sha256(idempotencyKey)}`);

@@ -8,6 +8,7 @@ const runtimeServiceAccount = defineString("HAIPAC_RUNTIME_SERVICE_ACCOUNT", {
 });
 const legalApproved = defineString("LEGAL_CONTENT_APPROVED", { default: "false" });
 const operationsReady = defineString("OPERATIONS_READY", { default: "false" });
+const betaQuoteTestEmail = defineString("HAIPAC_BETA_QUOTE_TEST_EMAIL", { default: "" });
 const publicUrl = defineString("HAIPAC_PUBLIC_URL", { default: "https://haipac-7e19d.web.app" });
 const emailFrom = defineString("EMAIL_FROM", { default: "" });
 const emailProviderConfigured = defineString("EMAIL_PROVIDER_CONFIGURED", { default: "false" });
@@ -29,6 +30,7 @@ const apiSecrets = [
 function loadNonSecretConfiguration() {
   process.env.LEGAL_CONTENT_APPROVED = legalApproved.value();
   process.env.OPERATIONS_READY = operationsReady.value();
+  process.env.HAIPAC_BETA_QUOTE_TEST_EMAIL = betaQuoteTestEmail.value();
   process.env.HAIPAC_PUBLIC_URL = publicUrl.value();
   process.env.EMAIL_FROM = emailFrom.value();
   process.env.EMAIL_PROVIDER_CONFIGURED = emailProviderConfigured.value();

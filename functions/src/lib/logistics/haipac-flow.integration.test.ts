@@ -49,6 +49,7 @@ async function postSigned<T>(path: string, payload: Record<string, unknown>, ide
 async function createQuote(realWeightKg: number) {
   const checkoutRef = "checkout-" + randomUUID().replaceAll("-", "");
   const payload = {
+    buyerEmail: "integration-test@example.test",
     checkoutRef,
     destinationCommuneCode: communeCode,
     parcels: [{
